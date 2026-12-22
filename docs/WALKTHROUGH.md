@@ -26,6 +26,13 @@ Updated as each part lands.
 - `npm run build` = `tsc -b` (type-check only, `noEmit`) then `vite build` → `apps/web/dist/`,
   which NestJS will serve in production.
 
+## Local database
+
+- `docker-compose.yml`: one `postgres:17-alpine` service on `127.0.0.1:5433`. The healthcheck runs
+  `pg_isready`, and `npm run db:up` uses `--wait` so it returns only once Postgres accepts connections.
+- `docker/postgres/init/01-create-test-db.sql` creates `krikbuzz_test` on first volume creation.
+- `.env.example` lists every variable the app reads. Copy it to `.env` (git-ignored).
+
 ## Interview questions (filled in as the code lands)
 
 ### 1. How does a reconnecting fan get missed balls?

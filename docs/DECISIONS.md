@@ -129,3 +129,16 @@ Revise these before interviews.
 - **Detail:** `ws: true` on the `/ws` proxy forwards the HTTP Upgrade handshake that WebSockets need.
 - **Two TypeScript versions:** the web template pins TS 7 (the Go-based compiler); the Nest 12
   toolchain expects TS 6. npm workspaces put TS 6 at the root and nest TS 7 under `apps/web/node_modules`.
+
+## D-016 · Local Postgres in Docker
+
+- **Choice:** `postgres:17-alpine` via Docker Compose, on `127.0.0.1:5433`, with a named volume.
+  An init script creates a second database, `krikbuzz_test`, for integration tests.
+- **Why 17:** matches the local `psql` 17 client and is offered by Render (confirm in PR 6).
+- **Why 5433 and 127.0.0.1:** a Homebrew Postgres already owns 5432. Binding to localhost keeps the
+  weak dev password off the network.
+- **Why a separate test database:** tests truncate tables between runs, and that must never touch dev data.
+- **Gotcha:** `docker-entrypoint-initdb.d` scripts run **only when the volume is first created**.
+  To re-run them: `docker compose down -v` (this deletes local data).
+- **Config:** one root `.env` (copied from `.env.example`) feeds both Compose and the API.
+  `.env.example` holds placeholders and local-only defaults; real secrets live only in `.env` and Render.

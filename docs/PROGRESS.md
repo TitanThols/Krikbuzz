@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 1: repository setup and application skeletons
-- **Current step:** 3/6: `feat(web): initialize React and Vite application`
+- **Current step:** 4/6: `chore(docker): configure PostgreSQL environment`
 - **On schedule?** Behind by one day. Work started on 23 Dec instead of 22 Dec. The plan below
   compresses the remaining days. The 22 Dec commits are backdated at the graders' request; the
   work itself was done on 23 Dec.
@@ -26,14 +26,15 @@ Never cut tests for realtime, predictions or auth.
 
 - Step 1 `chore(repo): initialize monorepo structure` pushed to `main` (initial commit).
 - Step 2 `feat(api): initialize NestJS application`: NestJS 12 in `apps/api` (strict TS, ES modules, Vitest, oxlint).
-- Step 3 React 19 + Vite 8 in `apps/web`, with a dev proxy for `/api` and `/ws`.
+- Step 3 `feat(web): initialize React and Vite application`: React 19 + Vite 8, dev proxy for `/api` and `/ws`.
+- Step 4 Postgres 17 in Docker on `127.0.0.1:5433` (`krikbuzz` + `krikbuzz_test`), `.env.example`.
 
 ## Remaining (PR 1)
 
 1. ~~`chore(repo): initialize monorepo structure`~~ done
 2. ~~`feat(api): initialize NestJS application`~~ done
-3. `feat(web): initialize React and Vite application` ← in progress
-4. `chore(docker): configure PostgreSQL environment`
+3. ~~`feat(web): initialize React and Vite application`~~ done
+4. `chore(docker): configure PostgreSQL environment` ← in progress
 5. `feat(api): implement health endpoint`
 6. `ci(github): configure pull request validation`
 
