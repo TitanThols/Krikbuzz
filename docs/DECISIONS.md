@@ -157,3 +157,17 @@ Revise these before interviews.
 - **Tests:** `*.spec.ts` are unit tests (`npm test`). `test/*.e2e-spec.ts` are contract tests that
   boot the app and send real HTTP requests with supertest (`npm run test:e2e`). `--passWithNoTests`
   was removed, so a broken test glob fails instead of passing silently.
+
+## D-018 · CI on GitHub Actions
+
+- **Trigger:** every pull request, plus pushes to `main`. One job runs `npm ci`, lint, typecheck,
+  unit tests, e2e tests and build.
+- **Postgres service:** `postgres:17-alpine` on port 5433, the same as local, so integration tests
+  from PR 2 on use the same `DATABASE_URL` shape everywhere.
+- **`npm ci`, not `npm install`:** installs exactly what the lockfile says and fails if it is out of
+  sync with `package.json`. The build is reproducible.
+- **Safety:** `permissions: contents: read` (least privilege) and `concurrency` with
+  `cancel-in-progress` (a new push cancels the stale run). `JWT_SECRET` in CI is a throwaway value.
+- **Verified locally:** `actionlint` passes, and the full pipeline passes on a fresh clone with `npm ci`.
+- **Merge gate (manual step on GitHub):** after the first run, mark the `Lint, typecheck, test, build`
+  check as required in the branch protection settings for `main`.

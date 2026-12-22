@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# A new push to the same PR cancels the run that is still going.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# Least privilege: this workflow only needs to read the code.
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Lint, typecheck, test, build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    # Same Postgres major as docker-compose.yml. Integration tests use it from PR 2 on.
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: krikbuzz
+          POSTGRES_PASSWORD: krikbuzz
+          POSTGRES_DB: krikbuzz_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U krikbuzz -d krikbuzz_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgres://krikbuzz:krikbuzz@localhost:5433/krikbuzz_test
+      TEST_DATABASE_URL: postgres://krikbuzz:krikbuzz@localhost:5433/krikbuzz_test
+      # Throwaway value for the CI database and tests only; not a real secret.
+      JWT_SECRET: ci-only-jwt-secret-not-used-anywhere-else
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # npm ci installs exactly what package-lock.json says, and fails if the
+      # lockfile and package.json disagree.
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run test:e2e
+      - run: npm run build

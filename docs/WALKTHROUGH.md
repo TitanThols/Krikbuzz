@@ -40,6 +40,11 @@ Updated as each part lands.
 - `docker/postgres/init/01-create-test-db.sql` creates `krikbuzz_test` on first volume creation.
 - `.env.example` lists every variable the app reads. Copy it to `.env` (git-ignored).
 
+## Continuous integration
+
+- `.github/workflows/ci.yml`: on every PR, `npm ci`, then lint, typecheck, `npm test`,
+  `npm run test:e2e`, `npm run build`, with a Postgres 17 service on port 5433 for integration tests.
+
 ## Interview questions (filled in as the code lands)
 
 ### 1. How does a reconnecting fan get missed balls?
