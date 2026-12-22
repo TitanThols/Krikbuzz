@@ -18,6 +18,14 @@ Updated as each part lands.
 - `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
 - `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
 
+## Frontend bootstrap (`apps/web`)
+
+- `index.html` loads `src/main.tsx`, which mounts `<App />` into `#root` inside `<StrictMode>`.
+- `vite.config.ts`: dev proxy, so `/api` → `http://localhost:3000` and `/ws` → the same host with
+  `ws: true` (forwards the WebSocket Upgrade). The app only ever uses relative URLs.
+- `npm run build` = `tsc -b` (type-check only, `noEmit`) then `vite build` → `apps/web/dist/`,
+  which NestJS will serve in production.
+
 ## Interview questions (filled in as the code lands)
 
 ### 1. How does a reconnecting fan get missed balls?

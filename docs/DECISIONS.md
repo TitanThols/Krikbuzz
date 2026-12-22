@@ -119,3 +119,13 @@ Revise these before interviews.
 - **Removed from the scaffold:** `@nestjs/observe` (hosted telemetry that sends data to a third party
   and needs keys), `@nestjs/mau` and the `deploy` script (Nest's own hosting; we use Render), and
   generator-written `AGENTS.md`/`CLAUDE.md`.
+
+## D-015 · Frontend dev setup: Vite proxy, one origin
+
+- **Choice:** In dev, Vite (port 5173) proxies `/api` and `/ws` to NestJS (port 3000). In production,
+  NestJS serves the built app. Either way, the browser only sees one origin.
+- **Why:** No CORS configuration and no backend URL baked into the bundle. The frontend uses
+  relative URLs (`/api/...`, `ws(s)://<same host>/ws`) everywhere.
+- **Detail:** `ws: true` on the `/ws` proxy forwards the HTTP Upgrade handshake that WebSockets need.
+- **Two TypeScript versions:** the web template pins TS 7 (the Go-based compiler); the Nest 12
+  toolchain expects TS 6. npm workspaces put TS 6 at the root and nest TS 7 under `apps/web/node_modules`.
