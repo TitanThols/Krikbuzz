@@ -105,3 +105,17 @@ Revise these before interviews.
   cached; template fallbacks are not.
 - **Volume:** No cache would mean about 34,560 calls/day. With about 8 seeds × 250 balls, there are
   about 2,000 unique balls ever.
+
+## D-014 · NestJS 12 tooling: ES modules, Vitest, oxlint
+
+- **Choice:** Keep what `nest new` generates in NestJS 12: ES modules (`"type": "module"`),
+  Vitest for tests, oxlint for linting.
+- **Alternative:** Jest, as the original brief said. Jest's ES-module support is still experimental,
+  so we'd need `--experimental-vm-modules` with ts-jest, or a CommonJS rewrite.
+- **Why:** Vitest runs ES modules and TypeScript natively, and its API is Jest-compatible
+  (`describe`/`it`/`expect`; `vi.fn()` instead of `jest.fn()`). The brief's testing goals are unchanged.
+- **Consequence:** Relative imports need a `.js` extension (`./app.module.js`), even in `.ts` files.
+  Node resolves the compiled output, and that is the file name it will see.
+- **Removed from the scaffold:** `@nestjs/observe` (hosted telemetry that sends data to a third party
+  and needs keys), `@nestjs/mau` and the `deploy` script (Nest's own hosting; we use Render), and
+  generator-written `AGENTS.md`/`CLAUDE.md`.

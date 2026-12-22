@@ -11,6 +11,13 @@ Updated as each part lands.
 - `.gitignore`: keeps `node_modules`, build output and every `.env*` file out of git, except
   `.env.example`, which holds placeholders only.
 
+## Backend bootstrap (`apps/api`)
+
+- `src/main.ts` `bootstrap()`: creates the Nest app from `AppModule`, sets the global `/api`
+  prefix, enables shutdown hooks (SIGTERM → cleanup, used later by the simulator lock), listens on `PORT`.
+- `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
+- `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
+
 ## Interview questions (filled in as the code lands)
 
 ### 1. How does a reconnecting fan get missed balls?
