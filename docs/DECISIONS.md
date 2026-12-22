@@ -1,0 +1,107 @@
+# Decisions
+
+Short records of each architectural choice: what we picked, what else we considered, and why.
+Revise these before interviews.
+
+---
+
+## D-001 · Monorepo with npm workspaces
+
+- **Choice:** One repo, `apps/api` and `apps/web` as npm workspaces under a root `package.json`.
+- **Alternatives:** Two repos; pnpm or Turborepo; one repo with two unrelated `package.json` files.
+- **Why:** One `npm install`, one lockfile, one CI job. The deployed app is a single service anyway
+  (NestJS serves the built web app). npm ships with Node, so there is no extra tool to explain.
+- **Trade-off:** No build caching or task graph like Turborepo. That's fine for two apps.
+
+## D-002 · No shared types package (for now)
+
+- **Choice:** The web app keeps its own copy of the API and WebSocket message types.
+- **Alternative:** `packages/shared` imported by both apps.
+- **Why:** Wiring a TS workspace package into both the Nest build and Vite costs setup time we don't have.
+- **Trade-off:** The frontend copy can drift. Server-side contract tests protect the real contract.
+
+## D-003 · Native WebSockets, one origin
+
+- **Choice:** `@nestjs/platform-ws` (the `ws` library), not Socket.IO. NestJS serves the built React
+  app, so the frontend, `/api` and `/ws` share one URL.
+- **Why:** The graders use a plain WebSocket client, and Socket.IO speaks its own protocol on top of
+  WebSocket. One origin also means no CORS and one deployment.
+
+## D-004 · Over numbering
+
+- **Choice:** `over` is **zero-based** and `innings` is 1 or 2. A ball message carries the over it
+  belongs to: `over: 18, ball: 3` displays as "18.3". The 6th legal ball is `over: 18, ball: 6`, and
+  the score after it reads "19.0". Predictions use the same numbers.
+- **Why:** It matches cricket notation, where 18.3 means 18 completed overs and 3 balls.
+
+## D-005 · Prediction window
+
+- **Choice:** Accept a prediction for any over in the **current innings that has not started**. An
+  over starts with its first delivery, including a wide. An over that has started or finished
+  returns 409. Over numbers outside 0–19 return 400.
+- **Why:** Lenient enough that "current over + 1" always works. The server decides from match state,
+  inside a transaction that locks the match row.
+
+## D-006 · Innings ending mid-over
+
+- **Choice:** Score the over using the actual runs. Mark predictions for later overs that will never
+  be bowled as `void`. When a demo loop ends, void its remaining pending predictions.
+
+## D-007 · WebSocket `since` handling
+
+| Input | Behaviour |
+|---|---|
+| missing | live balls only, no replay |
+| greater than the latest seq | live only |
+| not a non-negative integer | send `{"type":"error"}` then close with code 1008 |
+| unknown `matchId` | close with code 1008 |
+
+- **Alternative rejected:** treating a missing `since` as `since=0`, which would send the whole
+  history to every casual connection.
+
+## D-008 · `POST /api/matches/:id/simulate` (admin)
+
+- **Choice:** With no body, bowl the next ball immediately and return `{ ball }`. With
+  `{"action":"new-run"}`, end the current loop, void its pending predictions and start the next
+  seed. Both go through the simulator's single-writer lock, so the demo never stops.
+- **Alternative rejected:** pause/resume, because it breaks "always live".
+
+## D-009 · Replay history growth
+
+- **Numbers:** 86,400 s / 2.5 s ≈ 34,560 balls/day. At about 350 B each, that's about 12 MB/day of JSON
+  and about 15 MB/day in Postgres including indexes (about 450 MB/month).
+- **Choice:** Keep the contract: `since=0` returns everything. Gzip HTTP responses. Stream replay in
+  batches of 1,000 (`seq > last ORDER BY seq LIMIT 1000`) so memory stays flat. Keep payloads compact.
+  The web app loads a snapshot (scorecard + last 30 balls) and connects with `since=lastSeq`.
+
+## D-010 · Simulator restart recovery
+
+- **Choice:** A pure function generates each loop's whole match from its seed. The `matches` row
+  stores the seed and the next delivery index, updated in the same transaction as each ball. After a
+  restart we regenerate from the seed and continue. Seq numbers continue without resetting.
+- **Bonus:** Identical loops mean identical ball facts, which keeps the commentary cache warm (D-013).
+
+## D-011 · Single simulator instance
+
+- **Choice:** A session-level `pg_try_advisory_lock` held on a **dedicated** connection that is never
+  returned to the pool. Standby instances retry every second. The unique `(match_id, seq)` constraint
+  is the safety net. Ticks use a chained `setTimeout`, never `setInterval`, so they can't overlap.
+- **Pitfall:** Taking a session lock on a pooled connection means the lock can be lost or leaked.
+- **Trade-off:** During a rolling deploy, the lock handoff can create a gap longer than 3 seconds.
+
+## D-012 · Hosting: Render
+
+- **Status:** Chosen by the owner. The plan and its pricing are verified in PR 6.
+- **Requirements:** persistent WebSockets, never sleeps, one always-on instance, managed Postgres
+  with room for about 500 MB/month.
+
+## D-013 · AI provider and commentary caching
+
+- **Provider:** OpenAI, behind an `LlmProvider` interface with three implementations: OpenAI,
+  `MockProvider` for tests, and a template-only `NullProvider` (the app works without a key).
+  Pricing and limits are verified in PR 10.
+- **Cache key:** sha256 of the ball's cricket facts with keys in a fixed order, plus the prompt
+  version and model. Seq, loop number and timestamps are excluded. Only validated LLM output is
+  cached; template fallbacks are not.
+- **Volume:** No cache would mean about 34,560 calls/day. With about 8 seeds × 250 balls, there are
+  about 2,000 unique balls ever.

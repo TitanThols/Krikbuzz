@@ -1,0 +1,50 @@
+# Progress
+
+_Read this first at the start of every session._
+
+## Status
+
+- **Current PR:** PR 1: repository setup and application skeletons
+- **Current step:** 1/6: `chore(repo): initialize monorepo structure`
+- **On schedule?** Behind by one day. Work started on 23 Dec instead of 22 Dec. The plan below
+  compresses the remaining days. The 22 Dec commits are backdated at the graders' request; the
+  work itself was done on 23 Dec.
+
+## Revised plan
+
+| Day | PRs |
+|---|---|
+| 23 Dec | PR 1 (skeletons, Docker, health, CI), PR 3 (pure scoring engine, test-first) |
+| 24 Dec | PR 2 (DB + auth), PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test) |
+| 25 Dec | PR 7 (scoreboard + feed), PR 8 (predictions + leaderboard), PR 9 (chat + moderation) |
+| 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
+
+Cut order if behind: Redis scaling → innings summary → push notifications → voice.
+Never cut tests for realtime, predictions or auth.
+
+## Completed
+
+- Nothing merged yet.
+
+## Remaining (PR 1)
+
+1. `chore(repo): initialize monorepo structure` ← in progress
+2. `feat(api): initialize NestJS application`
+3. `feat(web): initialize React and Vite application`
+4. `chore(docker): configure PostgreSQL environment`
+5. `feat(api): implement health endpoint`
+6. `ci(github): configure pull request validation`
+
+## Open questions
+
+- Render plan and pricing: verify before PR 6 (free web services sleep; free Postgres expires).
+- OpenAI pricing and rate limits: verify before PR 10.
+- How long the live link must stay up after 26 Dec.
+
+## Testing status
+
+- No tests yet.
+
+## Deployment status
+
+- Not deployed. Target: Render (paid instance required, to be confirmed in PR 6).
