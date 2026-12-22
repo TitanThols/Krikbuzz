@@ -142,3 +142,18 @@ Revise these before interviews.
   To re-run them: `docker compose down -v` (this deletes local data).
 - **Config:** one root `.env` (copied from `.env.example`) feeds both Compose and the API.
   `.env.example` holds placeholders and local-only defaults; real secrets live only in `.env` and Render.
+
+## D-017 · Health endpoint and shared app setup
+
+- **Choice:** `GET /api/health` returns exactly `{ "status": "ok" }`. It is a **liveness** check and
+  does not query the database.
+- **Alternative:** a readiness check that pings Postgres and returns 503 when it is down.
+- **Why:** Render restarts an instance whose health check fails. A brief Postgres blip would then
+  kill a healthy process and every open WebSocket. If we need DB health later, it goes on a
+  separate route, so the contract shape stays exact.
+- **`configureApp()`:** the e2e tests build the app from `AppModule`, not `main.ts`. Global
+  configuration (the `/api` prefix now; pipes and the WebSocket adapter later) lives in
+  `src/app.setup.ts`, and both call it, so tests hit the same routes as production.
+- **Tests:** `*.spec.ts` are unit tests (`npm test`). `test/*.e2e-spec.ts` are contract tests that
+  boot the app and send real HTTP requests with supertest (`npm run test:e2e`). `--passWithNoTests`
+  was removed, so a broken test glob fails instead of passing silently.

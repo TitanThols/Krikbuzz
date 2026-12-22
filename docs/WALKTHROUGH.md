@@ -13,10 +13,17 @@ Updated as each part lands.
 
 ## Backend bootstrap (`apps/api`)
 
-- `src/main.ts` `bootstrap()`: creates the Nest app from `AppModule`, sets the global `/api`
-  prefix, enables shutdown hooks (SIGTERM → cleanup, used later by the simulator lock), listens on `PORT`.
+- `src/main.ts` `bootstrap()`: creates the Nest app from `AppModule`, applies `configureApp()`
+  (`src/app.setup.ts`, which sets the `/api` prefix and is shared with the e2e tests), enables shutdown hooks (SIGTERM → cleanup, used later by the simulator lock), listens on `PORT`.
 - `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
 - `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
+
+## Health endpoint
+
+- `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
+  Liveness only, with no DB call (see D-017).
+- `test/health.e2e-spec.ts`: boots `AppModule` + `configureApp()`, asserts the exact body and that
+  `/health` (no prefix) is a 404.
 
 ## Frontend bootstrap (`apps/web`)
 

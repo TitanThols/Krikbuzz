@@ -1,13 +1,10 @@
 import { Logger } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
+import { configureApp } from './app.setup.js';
 
 async function bootstrap(): Promise<void> {
-  const app = await NestFactory.create(AppModule);
-
-  // Every REST route lives under /api (the contract paths all start with it).
-  // The WebSocket endpoint (/ws) and the built web app are mounted outside it later.
-  app.setGlobalPrefix('api');
+  const app = configureApp(await NestFactory.create(AppModule));
 
   // Run onModuleDestroy / onApplicationShutdown hooks on SIGTERM, so later the
   // simulator can release its advisory lock and sockets can close cleanly

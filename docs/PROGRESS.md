@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 1: repository setup and application skeletons
-- **Current step:** 4/6: `chore(docker): configure PostgreSQL environment`
+- **Current step:** 5/6: `feat(api): implement health endpoint`
 - **On schedule?** Behind by one day. Work started on 23 Dec instead of 22 Dec. The plan below
   compresses the remaining days. The 22 Dec commits are backdated at the graders' request; the
   work itself was done on 23 Dec.
@@ -27,15 +27,16 @@ Never cut tests for realtime, predictions or auth.
 - Step 1 `chore(repo): initialize monorepo structure` pushed to `main` (initial commit).
 - Step 2 `feat(api): initialize NestJS application`: NestJS 12 in `apps/api` (strict TS, ES modules, Vitest, oxlint).
 - Step 3 `feat(web): initialize React and Vite application`: React 19 + Vite 8, dev proxy for `/api` and `/ws`.
-- Step 4 Postgres 17 in Docker on `127.0.0.1:5433` (`krikbuzz` + `krikbuzz_test`), `.env.example`.
+- Step 4 `chore(docker): configure PostgreSQL environment`: Postgres 17 on `127.0.0.1:5433`, `.env.example`.
+- Step 5 `GET /api/health` with a unit test and a contract (e2e) test.
 
 ## Remaining (PR 1)
 
 1. ~~`chore(repo): initialize monorepo structure`~~ done
 2. ~~`feat(api): initialize NestJS application`~~ done
 3. ~~`feat(web): initialize React and Vite application`~~ done
-4. `chore(docker): configure PostgreSQL environment` ← in progress
-5. `feat(api): implement health endpoint`
+4. ~~`chore(docker): configure PostgreSQL environment`~~ done
+5. `feat(api): implement health endpoint` ← in progress
 6. `ci(github): configure pull request validation`
 
 ## Open questions
@@ -46,7 +47,8 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- No tests yet. `lint`, `typecheck`, `test` (no test files) and `build` all pass for `apps/api` and `apps/web`.
+- API: 1 unit test, 2 contract tests (`GET /api/health`), all passing. A mutation check confirmed the contract test fails on a wrong body.
+- `lint`, `typecheck` and `build` pass for both apps.
 
 ## Deployment status
 
