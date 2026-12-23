@@ -18,6 +18,56 @@ Updated as each part lands.
 - `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
 - `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
 
+## Configuration and database connection
+
+- `src/config/env.validation.ts` `validateEnv()`: turns `process.env` into a typed, validated
+  `EnvironmentVariables` object. It throws (and the app exits) if anything is missing or malformed.
+- `src/app.module.ts`: `ConfigModule.forRoot({ validate })`, then `TypeOrmModule.forRootAsync`,
+  which reads `DATABASE_URL` from `ConfigService` and calls `buildDataSourceOptions()`.
+- `src/users/user.entity.ts` `User`: id (uuid), email (unique), name, passwordHash (`select: false`),
+  role (`fan`|`admin`, CHECK), createdAt.
+
+## Migrations
+
+- `src/database/migrations/1798032141832-CreateUsers.ts`: `up()` creates `users` with named
+  constraints; `down()` drops it.
+- `src/database/data-source.ts`: what the TypeORM CLI loads. It reads `.env` if present (real env vars
+  win) and builds the same options as the app.
+- `npm run db:migrate` (build + run), `npm run db:check` (build + drift check),
+  `npm run migration:revert -w @krikbuzz/api`.
+- `test/global-setup.ts`: drop the test schema, run every migration, then the contract tests start.
+
+## Registration (`POST /api/auth/signup`)
+
+1. `ValidationPipe` (`src/app.setup.ts`) turns the body into `SignupDto` (`src/auth/dto/signup.dto.ts`):
+   trims and lowercases email, strips unknown fields like `role`, returns 400 if a rule fails.
+2. `AuthController.signup()` → `AuthService.signup()` (`src/auth/auth.service.ts`).
+3. `hashPassword()` (`src/auth/password.ts`) runs argon2id.
+4. `UsersService.create()` inserts with `role: 'fan'`. A unique violation on `users_email_key` → 409.
+5. `issueToken()` signs `{ sub, role }` with HS256 and returns `{ token, user: toPublicUser(user) }`.
+
+## Login (`POST /api/auth/login`)
+
+- `AuthService.login()` (`src/auth/auth.service.ts`): loads the user *with* the hash, verifies the
+  password against the stored hash, or against `dummyHash` if there's no such user, so both paths take
+  ~28 ms. Either failure throws the same `UnauthorizedException('Invalid email or password')`.
+
+## Guards (who may call what)
+
+- `src/auth/guards/jwt-auth.guard.ts` `JwtAuthGuard.canActivate()`: skip if `@Public()`. Otherwise
+  extract the Bearer token, `jwtService.verifyAsync` (signature + HS256 + expiry), check the claims,
+  and set `request.user = { id, role }`. Any failure → 401.
+- `src/auth/guards/roles.guard.ts` `RolesGuard.canActivate()`: if the route has `@Roles(...)` and
+  `request.user.role` isn't listed → 403.
+- Both are registered as `APP_GUARD` in `src/auth/auth.module.ts`, so they apply to every route.
+- `@CurrentUser()` (`src/auth/decorators/current-user.decorator.ts`) hands `request.user` to a handler.
+
+## Admin seed
+
+- `src/users/admin-seed.ts`: `parseAdminSeedEnv()` validates `ADMIN_*` env vars. `seedAdmin()` runs
+  one `INSERT … ON CONFLICT … DO UPDATE` (create or promote, idempotent).
+- `src/database/seed-admin.ts`: the CLI wrapper (`npm run db:seed:admin`).
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

@@ -17,6 +17,9 @@
     "build": "npm run build --workspaces --if-present",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "db:psql": "docker compose exec postgres psql -U krikbuzz -d krikbuzz"
+    "db:psql": "docker compose exec postgres psql -U krikbuzz -d krikbuzz",
+    "db:migrate": "npm run build -w @krikbuzz/api && npm run migration:run -w @krikbuzz/api",
+    "db:check": "npm run build -w @krikbuzz/api && npm run migration:check -w @krikbuzz/api",
+    "db:seed:admin": "npm run build -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api"
   }
 }

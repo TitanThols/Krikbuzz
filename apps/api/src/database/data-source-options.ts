@@ -1,0 +1,27 @@
+import type { DataSourceOptions } from 'typeorm';
+import { User } from '../users/user.entity.js';
+import { CreateUsers1798032141832 } from './migrations/1798032141832-CreateUsers.js';
+
+/**
+ * One definition of the database connection, shared by the Nest app, the
+ * TypeORM CLI and the test setup, so they always agree on entities and migrations.
+ *
+ * Entities and migrations are listed as classes rather than file globs: globs
+ * depend on whether code runs from src/ or dist/ and are fragile with ES modules.
+ * Add each new migration to the end of the list.
+ */
+export function buildDataSourceOptions(url: string): DataSourceOptions {
+  return {
+    type: 'postgres',
+    url,
+    entities: [User],
+    migrations: [CreateUsers1798032141832],
+    // UUID defaults use the built-in gen_random_uuid() (Postgres 13+).
+    uuidExtension: 'pgcrypto',
+    // Never let TypeORM alter the schema on its own: every change is a reviewed migration.
+    synchronize: false,
+    migrationsRun: false,
+    // Run each pending migration in its own transaction, so a failure rolls back cleanly.
+    migrationsTransactionMode: 'each',
+  };
+}

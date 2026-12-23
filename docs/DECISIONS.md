@@ -171,3 +171,108 @@ Revise these before interviews.
 - **Verified locally:** `actionlint` passes, and the full pipeline passes on a fresh clone with `npm ci`.
 - **Merge gate (manual step on GitHub):** after the first run, mark the `Lint, typecheck, test, build`
   check as required in the branch protection settings for `main`.
+
+## D-019 · Validated configuration that fails fast
+
+- **Choice:** `@nestjs/config` with a `validate` function built on class-validator
+  (`src/config/env.validation.ts`). Every variable the app reads is declared there with its rules.
+- **Why:** A missing `DATABASE_URL` (or, from Step 4, `JWT_SECRET`) crashes at startup with a clear
+  message, instead of failing on the first request hours later.
+- **Detail:** Env values are strings. `enableImplicitConversion` converts them using the property
+  types, which relies on TypeScript's decorator metadata (`emitDecoratorMetadata` + `reflect-metadata`).
+
+## D-020 · TypeORM setup and schema conventions
+
+- **Choice:** TypeORM 1.x via `TypeOrmModule.forRootAsync`, with `synchronize: false`. One function,
+  `buildDataSourceOptions()`, is shared by the app and the CLI. Entities are listed as classes, not globs.
+- **Schema grows per feature:** PR 2 creates `users` only. Each later table arrives in the PR that
+  uses it, with its own migration.
+- **Explicit constraint names** (`users_pkey`, `users_email_key`, `users_role_check`): readable
+  errors, and the hand-written migration matches the entity exactly.
+- **Role as `varchar` + `CHECK`**, not a Postgres `ENUM`: enums are awkward to change in migrations.
+  The CHECK gives the same guarantee.
+- **`select: false` on `passwordHash`:** the hash is excluded from every query by default. Code has to
+  ask for it explicitly (login only), so it can't leak into an API response by accident.
+- **Tests:** `test/setup.ts` loads `reflect-metadata` for Vitest (Nest normally loads it at boot).
+  Contract tests always target `krikbuzz_test` and run files one at a time (`fileParallelism: false`).
+
+## D-021 · Migrations: hand-written, verified by a drift check
+
+- **Choice:** Migrations are written by hand as plain SQL (`src/database/migrations/`) and listed as
+  classes in `buildDataSourceOptions()`. The TypeORM CLI runs them from the compiled
+  `dist/database/data-source.js`.
+- **Drift check:** `typeorm migration:generate --check` compares the entities with a migrated
+  database and exits 1 if they differ. CI runs it, so an entity can't change without a migration.
+- **Why not generated migrations?** Hand-written SQL is easier to review and explain. The generator is
+  also dangerous: for a `varchar(80)` → `varchar(100)` change it proposed `DROP COLUMN` + `ADD COLUMN`,
+  which would delete every value. The safe version is `ALTER COLUMN ... TYPE`.
+- **Transactions:** `migrationsTransactionMode: 'each'`, so a failing migration rolls back on its own.
+- **Tests:** `test/global-setup.ts` drops the test schema and runs all migrations before the contract
+  tests, so tests run against exactly the production schema.
+- **Production (PR 6):** migrations run as a release step before the new version starts, never via
+  `synchronize`.
+
+## D-022 · Registration
+
+- **Endpoint:** `POST /api/auth/signup` `{ email, password, name }` → `201 { token, user }`.
+- **Validation:** a global `ValidationPipe` with `transform`, `whitelist: true` and
+  **`forbidNonWhitelisted: false`**. Unknown fields such as `role` are **stripped, not rejected**, so
+  signup with `role: "admin"` still succeeds as a fan. (A mutation test proves `true` would break this.)
+- **Rules:** email trimmed and lowercased, max 254. Password 8–128 characters (the upper bound stops
+  huge inputs from tying up argon2). Name trimmed, 1–80.
+- **Role:** hard-coded to `fan` in `AuthService.signup`. Admins come only from the seed script.
+- **Duplicates:** no "does it exist?" pre-check, because it would race. The `users_email_key` unique
+  constraint decides, and `isUniqueViolation()` (SQLSTATE 23505) turns that error into `409`.
+  A test fires two identical signups concurrently and expects exactly one 201 and one 409.
+- **Hashing:** argon2id, m=19 MiB, t=2, p=1 (OWASP minimum). Salt per hash, stored in the encoded string.
+- **JWT:** HS256, 7-day expiry, payload `{ sub: userId, role }`. `JWT_SECRET` is required (≥ 32 characters,
+  and not the `.env.example` placeholder) or the app won't start. Verification pins
+  `algorithms: ['HS256']` to block algorithm-confusion attacks.
+- **Trade-off:** the role inside the token is trusted until it expires (no DB lookup per request).
+  Demoting an admin takes effect when their token expires. That's acceptable for this app.
+- **Never leak the hash:** `select: false` on the column plus an explicit `toPublicUser()` allow-list.
+
+## D-023 · Login
+
+- **Endpoint:** `POST /api/auth/login` `{ email, password }` → `200 { token, user }` (same shape as signup).
+- **One error for both failures:** unknown email and wrong password both return
+  `401 { message: "Invalid email or password" }`. A test asserts the two responses are identical.
+- **Timing:** for an unknown email we still run `argon2.verify` against a dummy hash computed once at
+  startup with the same parameters. Measured on the real server: wrong password 28.9 ms vs unknown
+  email 28.0 ms (median of 15). Without it, the fast path would reveal which emails are registered.
+- **400 vs 401:** a malformed body (missing or empty fields, not an email) is a 400. Well-formed but
+  wrong credentials are a 401.
+- **Loading the hash:** `UsersService.findByEmailWithPasswordHash()` is the only query that selects
+  `passwordHash` (excluded by default).
+- **Not yet:** brute-force throttling on login. Candidate for PR 9, alongside the chat rate limiter.
+
+## D-024 · Guards: secure by default
+
+- **Choice:** two global guards (`APP_GUARD`), run in order:
+  1. `JwtAuthGuard`: every HTTP route needs `Authorization: Bearer <jwt>` unless marked `@Public()`.
+     Missing, malformed, forged, tampered, `alg: none`, expired, or a bad role claim → **401**.
+  2. `RolesGuard`: only on routes with `@Roles('admin')`. Valid token but wrong role → **403**.
+- **Alternative:** `@UseGuards(JwtAuthGuard)` on each protected route.
+- **Why global:** a forgotten `@Public()` is a loud 401 that contract tests catch (a mutation test
+  proves it). A forgotten `@UseGuards` is a silent security hole.
+- **Rule for future PRs:** every public GET (`/matches`, `/balls`, `/leaderboard`) must carry `@Public()`.
+- **HTTP only:** both guards return `true` for non-HTTP contexts. The WebSocket feed is public by contract.
+- **401 vs 403:** 401 = "we don't know who you are". 403 = "we know, and you're not allowed".
+  An admin route with no token gives 401, not 403.
+- **`GET /api/auth/me`:** returns the profile, and 401 if the account behind a valid token was deleted.
+- **Tests:** a probe controller mounted only in `test/auth-guards.e2e-spec.ts` exercises public,
+  authenticated and admin routes before real admin endpoints exist.
+
+## D-025 · Admin seed script
+
+- **Choice:** `npm run db:seed:admin` (dev) or `node dist/database/seed-admin.js` (production) reads
+  `ADMIN_EMAIL`, `ADMIN_PASSWORD` (≥ 12 characters, not the placeholder) and `ADMIN_NAME`.
+- **Idempotent upsert:** one statement,
+  `INSERT … ON CONFLICT ON CONSTRAINT users_email_key DO UPDATE SET role='admin', …`.
+  Safe to run on every deploy: re-running rotates the password, and an existing fan with that email is promoted.
+  `RETURNING (xmax = 0)` tells us whether the row was inserted or updated.
+- **Why an env-driven script and not an endpoint:** no HTTP path can ever create an admin.
+  Signup hard-codes `fan`.
+- **Testability:** the logic lives in `src/users/admin-seed.ts` (`parseAdminSeedEnv`, `seedAdmin`).
+  The CLI file is a thin wrapper. Contract tests cover create, idempotency, password rotation and promotion.
+- **Never logs the password.**

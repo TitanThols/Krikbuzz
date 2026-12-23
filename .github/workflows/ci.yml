@@ -59,3 +59,8 @@ jobs:
       - run: npm test
       - run: npm run test:e2e
       - run: npm run build
+      # Fails if an entity changed without a matching migration.
+      - name: Check for schema drift
+        run: |
+          npm run migration:run -w @krikbuzz/api
+          npm run migration:check -w @krikbuzz/api
