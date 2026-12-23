@@ -1,18 +1,41 @@
-import { ConflictException, Injectable } from '@nestjs/common';
+import { randomUUID } from 'node:crypto';
+import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { isUniqueViolation } from '../common/postgres-errors.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
 import { type AuthResponse, type JwtPayload, toPublicUser } from './auth.types.js';
+import type { LoginDto } from './dto/login.dto.js';
 import type { SignupDto } from './dto/signup.dto.js';
-import { hashPassword } from './password.js';
+import { hashPassword, verifyPassword } from './password.js';
+
+/** Same message and status for "no such email" and "wrong password". */
+const INVALID_CREDENTIALS = 'Invalid email or password';
 
 @Injectable()
 export class AuthService {
+  /**
+   * A real argon2 hash of a random value, with our production parameters. When
+   * the email is unknown we still verify against it, so both failure paths cost
+   * the same time and response timing can't reveal which emails are registered.
+   */
+  private readonly dummyHash: Promise<string> = hashPassword(randomUUID());
+
   constructor(
     private readonly users: UsersService,
     private readonly jwt: JwtService,
   ) {}
+
+  async login(dto: LoginDto): Promise<AuthResponse> {
+    const user = await this.users.findByEmailWithPasswordHash(dto.email);
+    const storedHash = user?.passwordHash ?? (await this.dummyHash);
+    const passwordMatches = await verifyPassword(storedHash, dto.password);
+
+    if (!user || !passwordMatches) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    return this.issueToken(user);
+  }
 
   async signup(dto: SignupDto): Promise<AuthResponse> {
     const passwordHash = await hashPassword(dto.password);

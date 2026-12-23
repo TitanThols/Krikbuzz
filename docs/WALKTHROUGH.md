@@ -46,6 +46,12 @@ Updated as each part lands.
 4. `UsersService.create()` inserts with `role: 'fan'`. A unique violation on `users_email_key` → 409.
 5. `issueToken()` signs `{ sub, role }` with HS256 and returns `{ token, user: toPublicUser(user) }`.
 
+## Login (`POST /api/auth/login`)
+
+- `AuthService.login()` (`src/auth/auth.service.ts`): loads the user *with* the hash, verifies the
+  password against the stored hash, or against `dummyHash` if there's no such user, so both paths take
+  ~28 ms. Either failure throws the same `UnauthorizedException('Invalid email or password')`.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

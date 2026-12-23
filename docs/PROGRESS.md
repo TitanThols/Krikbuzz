@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 2: database and authentication (branch `feat/db-auth`)
-- **Current step:** 3/6: `feat(auth): implement user registration`
+- **Current step:** 4/6: `feat(auth): implement JWT login`
 - **On schedule?** Behind by about half a day. PR 1 merged on 23 Dec (its commits are dated 22 Dec at
   the graders' request; the work was done on 23 Dec). PR 2 runs on 23 Dec with real timestamps.
 
@@ -29,13 +29,14 @@ Never cut tests for realtime, predictions or auth.
   - Step 1: validated config (fails fast on bad env), TypeORM connection (`synchronize: false`), `User` entity.
   - Step 2: `CreateUsers` migration, CLI scripts (`db:migrate`, `db:check`), e2e global setup, CI drift check.
   - Step 3: `POST /api/auth/signup` (argon2id, JWT, 409 on duplicate, 400 on invalid body, role always fan).
+  - Step 4: `POST /api/auth/login` (identical 401 for unknown email / wrong password, timing-equalised).
 
 ## Remaining (PR 2)
 
 1. ~~`feat(db): add initial database schema`~~ done
 2. ~~`feat(db): configure TypeORM migrations`~~ done
-3. `feat(auth): implement user registration` ← in progress
-4. `feat(auth): implement JWT login`
+3. ~~`feat(auth): implement user registration`~~ done
+4. `feat(auth): implement JWT login` ← in progress
 5. `feat(auth): add role-based guards`
 6. `feat(auth): add admin seed script`
 
@@ -48,7 +49,7 @@ Never cut tests for realtime, predictions or auth.
 ## Testing status
 
 - API unit: 9 tests (health, env validation incl. JWT_SECRET).
-- API contract: 19 tests (health, signup incl. concurrent duplicates and 10 invalid-body cases).
+- API contract: 30 tests (health, signup incl. concurrent duplicates, login incl. indistinguishable failures).
 - CI green on PR 1 and on `main`.
 
 ## Deployment status

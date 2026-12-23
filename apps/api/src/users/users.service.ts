@@ -19,4 +19,15 @@ export class UsersService {
   async create(data: NewUser): Promise<User> {
     return this.users.save(this.users.create(data));
   }
+
+  /**
+   * The one query that loads the password hash (excluded by default via
+   * `select: false`). Only login should call this.
+   */
+  findByEmailWithPasswordHash(email: string): Promise<User | null> {
+    return this.users.findOne({
+      where: { email },
+      select: { id: true, email: true, name: true, role: true, passwordHash: true },
+    });
+  }
 }

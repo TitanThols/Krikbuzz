@@ -231,3 +231,17 @@ Revise these before interviews.
 - **Trade-off:** the role inside the token is trusted until it expires (no DB lookup per request).
   Demoting an admin takes effect when their token expires. That's acceptable for this app.
 - **Never leak the hash:** `select: false` on the column plus an explicit `toPublicUser()` allow-list.
+
+## D-023 · Login
+
+- **Endpoint:** `POST /api/auth/login` `{ email, password }` → `200 { token, user }` (same shape as signup).
+- **One error for both failures:** unknown email and wrong password both return
+  `401 { message: "Invalid email or password" }`. A test asserts the two responses are identical.
+- **Timing:** for an unknown email we still run `argon2.verify` against a dummy hash computed once at
+  startup with the same parameters. Measured on the real server: wrong password 28.9 ms vs unknown
+  email 28.0 ms (median of 15). Without it, the fast path would reveal which emails are registered.
+- **400 vs 401:** a malformed body (missing or empty fields, not an email) is a 400. Well-formed but
+  wrong credentials are a 401.
+- **Loading the hash:** `UsersService.findByEmailWithPasswordHash()` is the only query that selects
+  `passwordHash` (excluded by default).
+- **Not yet:** brute-force throttling on login. Candidate for PR 9, alongside the chat rate limiter.
