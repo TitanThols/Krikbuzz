@@ -1,5 +1,18 @@
 import { plainToInstance } from 'class-transformer';
-import { IsIn, IsInt, IsString, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsIn,
+  IsInt,
+  IsNotIn,
+  IsString,
+  Matches,
+  Max,
+  Min,
+  MinLength,
+  validateSync,
+} from 'class-validator';
+
+/** The value shipped in .env.example. Long enough to pass MinLength, so reject it explicitly. */
+const PLACEHOLDER_JWT_SECRET = 'replace-with-a-long-random-string';
 
 /**
  * Every environment variable the API reads, with its rules. ConfigModule calls
@@ -18,6 +31,12 @@ export class EnvironmentVariables {
   @IsString()
   @Matches(/^postgres(ql)?:\/\//, { message: 'DATABASE_URL must be a postgres:// URL' })
   DATABASE_URL!: string;
+
+  /** HMAC key for signing JWTs. Required: the API refuses to start without it. */
+  @IsString()
+  @MinLength(32, { message: 'JWT_SECRET must be at least 32 characters' })
+  @IsNotIn([PLACEHOLDER_JWT_SECRET], { message: 'JWT_SECRET is still the .env.example placeholder' })
+  JWT_SECRET!: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {

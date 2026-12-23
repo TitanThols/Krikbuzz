@@ -37,6 +37,15 @@ Updated as each part lands.
   `npm run migration:revert -w @krikbuzz/api`.
 - `test/global-setup.ts`: drop the test schema, run every migration, then the contract tests start.
 
+## Registration (`POST /api/auth/signup`)
+
+1. `ValidationPipe` (`src/app.setup.ts`) turns the body into `SignupDto` (`src/auth/dto/signup.dto.ts`):
+   trims and lowercases email, strips unknown fields like `role`, returns 400 if a rule fails.
+2. `AuthController.signup()` → `AuthService.signup()` (`src/auth/auth.service.ts`).
+3. `hashPassword()` (`src/auth/password.ts`) runs argon2id.
+4. `UsersService.create()` inserts with `role: 'fan'`. A unique violation on `users_email_key` → 409.
+5. `issueToken()` signs `{ sub, role }` with HS256 and returns `{ token, user: toPublicUser(user) }`.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

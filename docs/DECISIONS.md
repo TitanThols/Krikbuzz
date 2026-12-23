@@ -211,3 +211,23 @@ Revise these before interviews.
   tests, so tests run against exactly the production schema.
 - **Production (PR 6):** migrations run as a release step before the new version starts, never via
   `synchronize`.
+
+## D-022 · Registration
+
+- **Endpoint:** `POST /api/auth/signup` `{ email, password, name }` → `201 { token, user }`.
+- **Validation:** a global `ValidationPipe` with `transform`, `whitelist: true` and
+  **`forbidNonWhitelisted: false`**. Unknown fields such as `role` are **stripped, not rejected**, so
+  signup with `role: "admin"` still succeeds as a fan. (A mutation test proves `true` would break this.)
+- **Rules:** email trimmed and lowercased, max 254. Password 8–128 characters (the upper bound stops
+  huge inputs from tying up argon2). Name trimmed, 1–80.
+- **Role:** hard-coded to `fan` in `AuthService.signup`. Admins come only from the seed script.
+- **Duplicates:** no "does it exist?" pre-check, because it would race. The `users_email_key` unique
+  constraint decides, and `isUniqueViolation()` (SQLSTATE 23505) turns that error into `409`.
+  A test fires two identical signups concurrently and expects exactly one 201 and one 409.
+- **Hashing:** argon2id, m=19 MiB, t=2, p=1 (OWASP minimum). Salt per hash, stored in the encoded string.
+- **JWT:** HS256, 7-day expiry, payload `{ sub: userId, role }`. `JWT_SECRET` is required (≥ 32 characters,
+  and not the `.env.example` placeholder) or the app won't start. Verification pins
+  `algorithms: ['HS256']` to block algorithm-confusion attacks.
+- **Trade-off:** the role inside the token is trusted until it expires (no DB lookup per request).
+  Demoting an admin takes effect when their token expires. That's acceptable for this app.
+- **Never leak the hash:** `select: false` on the column plus an explicit `toPublicUser()` allow-list.

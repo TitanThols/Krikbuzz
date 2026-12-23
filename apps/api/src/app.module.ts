@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { AuthModule } from './auth/auth.module.js';
 import { type EnvironmentVariables, validateEnv } from './config/env.validation.js';
 import { buildDataSourceOptions } from './database/data-source-options.js';
 import { HealthModule } from './health/health.module.js';
@@ -25,6 +26,7 @@ import { HealthModule } from './health/health.module.js';
         buildDataSourceOptions(config.get('DATABASE_URL', { infer: true })),
     }),
     HealthModule,
+    AuthModule,
   ],
 })
 export class AppModule {}
