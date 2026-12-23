@@ -195,3 +195,19 @@ Revise these before interviews.
   ask for it explicitly (login only), so it can't leak into an API response by accident.
 - **Tests:** `test/setup.ts` loads `reflect-metadata` for Vitest (Nest normally loads it at boot).
   Contract tests always target `krikbuzz_test` and run files one at a time (`fileParallelism: false`).
+
+## D-021 · Migrations: hand-written, verified by a drift check
+
+- **Choice:** Migrations are written by hand as plain SQL (`src/database/migrations/`) and listed as
+  classes in `buildDataSourceOptions()`. The TypeORM CLI runs them from the compiled
+  `dist/database/data-source.js`.
+- **Drift check:** `typeorm migration:generate --check` compares the entities with a migrated
+  database and exits 1 if they differ. CI runs it, so an entity can't change without a migration.
+- **Why not generated migrations?** Hand-written SQL is easier to review and explain. The generator is
+  also dangerous: for a `varchar(80)` → `varchar(100)` change it proposed `DROP COLUMN` + `ADD COLUMN`,
+  which would delete every value. The safe version is `ALTER COLUMN ... TYPE`.
+- **Transactions:** `migrationsTransactionMode: 'each'`, so a failing migration rolls back on its own.
+- **Tests:** `test/global-setup.ts` drops the test schema and runs all migrations before the contract
+  tests, so tests run against exactly the production schema.
+- **Production (PR 6):** migrations run as a release step before the new version starts, never via
+  `synchronize`.

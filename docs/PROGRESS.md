@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 2: database and authentication (branch `feat/db-auth`)
-- **Current step:** 1/6: `feat(db): add initial database schema`
+- **Current step:** 2/6: `feat(db): configure TypeORM migrations`
 - **On schedule?** Behind by about half a day. PR 1 merged on 23 Dec (its commits are dated 22 Dec at
   the graders' request; the work was done on 23 Dec). PR 2 runs on 23 Dec with real timestamps.
 
@@ -27,11 +27,12 @@ Never cut tests for realtime, predictions or auth.
   `GET /api/health`, GitHub Actions CI.
 - **PR 2**
   - Step 1: validated config (fails fast on bad env), TypeORM connection (`synchronize: false`), `User` entity.
+  - Step 2: `CreateUsers` migration, CLI scripts (`db:migrate`, `db:check`), e2e global setup, CI drift check.
 
 ## Remaining (PR 2)
 
-1. `feat(db): add initial database schema` ← in progress
-2. `feat(db): configure TypeORM migrations`
+1. ~~`feat(db): add initial database schema`~~ done
+2. `feat(db): configure TypeORM migrations` ← in progress
 3. `feat(auth): implement user registration`
 4. `feat(auth): implement JWT login`
 5. `feat(auth): add role-based guards`

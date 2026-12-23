@@ -27,6 +27,16 @@ Updated as each part lands.
 - `src/users/user.entity.ts` `User`: id (uuid), email (unique), name, passwordHash (`select: false`),
   role (`fan`|`admin`, CHECK), createdAt.
 
+## Migrations
+
+- `src/database/migrations/1798032141832-CreateUsers.ts`: `up()` creates `users` with named
+  constraints; `down()` drops it.
+- `src/database/data-source.ts`: what the TypeORM CLI loads. It reads `.env` if present (real env vars
+  win) and builds the same options as the app.
+- `npm run db:migrate` (build + run), `npm run db:check` (build + drift check),
+  `npm run migration:revert -w @krikbuzz/api`.
+- `test/global-setup.ts`: drop the test schema, run every migration, then the contract tests start.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
