@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 2: database and authentication (branch `feat/db-auth`)
-- **Current step:** 5/6: `feat(auth): add role-based guards`
+- **Current step:** PR 2 complete. Pushed `feat/db-auth`, waiting for the PR to be opened and merged.
 - **On schedule?** Behind by about half a day. PR 1 merged on 23 Dec (its commits are dated 22 Dec at
   the graders' request; the work was done on 23 Dec). PR 2 runs on 23 Dec with real timestamps.
 
@@ -31,6 +31,7 @@ Never cut tests for realtime, predictions or auth.
   - Step 3: `POST /api/auth/signup` (argon2id, JWT, 409 on duplicate, 400 on invalid body, role always fan).
   - Step 4: `POST /api/auth/login` (identical 401 for unknown email / wrong password, timing-equalised).
   - Step 5: global `JwtAuthGuard` + `RolesGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`, `GET /api/auth/me`.
+  - Step 6: idempotent admin seed script (`npm run db:seed:admin`).
 
 ## Remaining (PR 2)
 
@@ -38,8 +39,12 @@ Never cut tests for realtime, predictions or auth.
 2. ~~`feat(db): configure TypeORM migrations`~~ done
 3. ~~`feat(auth): implement user registration`~~ done
 4. ~~`feat(auth): implement JWT login`~~ done
-5. `feat(auth): add role-based guards` ← in progress
-6. `feat(auth): add admin seed script`
+5. ~~`feat(auth): add role-based guards`~~ done
+6. ~~`feat(auth): add admin seed script`~~ done
+
+## Next planned steps
+
+PR 3: pure scoring engine `(state, ball) => newState`, test-first (branch `feat/scoring-engine`).
 
 ## Open questions
 
@@ -49,8 +54,8 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- API unit: 9 tests (health, env validation incl. JWT_SECRET).
-- API contract: 49 tests (health, signup incl. concurrent duplicates, login, guards: 401/403 matrix, /me).
+- API unit: 16 tests (health, env validation incl. JWT_SECRET, admin seed env parsing).
+- API contract: 53 tests (health, signup incl. concurrent duplicates, login, guards: 401/403 matrix, /me, admin seed).
 - CI green on PR 1 and on `main`.
 
 ## Deployment status

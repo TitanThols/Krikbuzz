@@ -62,6 +62,12 @@ Updated as each part lands.
 - Both are registered as `APP_GUARD` in `src/auth/auth.module.ts`, so they apply to every route.
 - `@CurrentUser()` (`src/auth/decorators/current-user.decorator.ts`) hands `request.user` to a handler.
 
+## Admin seed
+
+- `src/users/admin-seed.ts`: `parseAdminSeedEnv()` validates `ADMIN_*` env vars. `seedAdmin()` runs
+  one `INSERT … ON CONFLICT … DO UPDATE` (create or promote, idempotent).
+- `src/database/seed-admin.ts`: the CLI wrapper (`npm run db:seed:admin`).
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

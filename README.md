@@ -33,5 +33,6 @@ npm run db:migrate        # create the tables
 | `npm run db:down` | Stop Postgres (data is kept in the `pgdata` volume) |
 | `npm run db:migrate` | Build the API and apply pending migrations |
 | `npm run db:check` | Fail if entities and migrations have drifted apart |
+| `npm run db:seed:admin` | Create/update the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` |
 
 More instructions are added as each part of the system lands.

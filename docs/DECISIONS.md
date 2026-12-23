@@ -262,3 +262,17 @@ Revise these before interviews.
 - **`GET /api/auth/me`:** returns the profile, and 401 if the account behind a valid token was deleted.
 - **Tests:** a probe controller mounted only in `test/auth-guards.e2e-spec.ts` exercises public,
   authenticated and admin routes before real admin endpoints exist.
+
+## D-025 · Admin seed script
+
+- **Choice:** `npm run db:seed:admin` (dev) or `node dist/database/seed-admin.js` (production) reads
+  `ADMIN_EMAIL`, `ADMIN_PASSWORD` (≥ 12 characters, not the placeholder) and `ADMIN_NAME`.
+- **Idempotent upsert:** one statement,
+  `INSERT … ON CONFLICT ON CONSTRAINT users_email_key DO UPDATE SET role='admin', …`.
+  Safe to run on every deploy: re-running rotates the password, and an existing fan with that email is promoted.
+  `RETURNING (xmax = 0)` tells us whether the row was inserted or updated.
+- **Why an env-driven script and not an endpoint:** no HTTP path can ever create an admin.
+  Signup hard-codes `fan`.
+- **Testability:** the logic lives in `src/users/admin-seed.ts` (`parseAdminSeedEnv`, `seedAdmin`).
+  The CLI file is a thin wrapper. Contract tests cover create, idempotency, password rotation and promotion.
+- **Never logs the password.**
