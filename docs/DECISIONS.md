@@ -276,3 +276,31 @@ Revise these before interviews.
 - **Testability:** the logic lives in `src/users/admin-seed.ts` (`parseAdminSeedEnv`, `seedAdmin`).
   The CLI file is a thin wrapper. Contract tests cover create, idempotency, password rotation and promotion.
 - **Never logs the password.**
+
+## D-026 · Pure scoring engine
+
+- **Shape:** `applyBall(state, ball) → newState` in `src/scoring/engine.ts`, plus `createMatch()`.
+  No Nest, TypeORM, `pg`, clock or I/O. An architecture test (`scoring.boundaries.spec.ts`) fails CI if
+  any engine file imports them.
+- **Purity:** the input is `structuredClone`d and never mutated (tested by deep-freezing the input).
+  The same state and ball always produce the same result, which is what makes the simulator replayable
+  after a restart (D-010).
+- **Invalid input throws `InvalidBallError`** instead of corrupting the scorecard. Examples: the wrong
+  bowler mid-over, a bowler bowling consecutive overs or more than `maxOversPerBowler`, "caught" off a
+  no-ball, runs off the bat on a wide.
+- **Input:** `{ bowler, batterRuns, extra?, extraRuns?, wicket? }`. `extraRuns` excludes the automatic
+  1-run wide/no-ball penalty, so a wide that reaches the boundary is `extraRuns: 4` → 5 wides.
+- **Rules encoded:**
+  - Wides and no-balls are not legal balls; overs count legal balls only.
+  - A wide isn't a ball faced; a no-ball is.
+  - The bowler is charged for runs off the bat plus wides and no-balls, never for byes or leg-byes.
+  - Strike rotates on an odd number of runs actually run (bat + byes, or runs off a wide), then again at
+    the end of the over. So a single off the 6th ball keeps strike.
+  - On a wicket, the new batter takes the dismissed batter's end (after any rotation). Run-outs are not
+    credited to the bowler.
+- **Output for ball messages:** `state.lastBall` = innings, zero-based `over`, `ballInOver` (legal balls
+  in that over so far), `legal`, runs, wicket, `overComplete` / `inningsComplete` / `matchComplete`.
+- **Helpers:** `formatOvers(111) = "18.3"`, `runRate(runs, legalBalls) = runs / (legalBalls / 6)`
+  (0 before the first legal ball).
+- **Simplifications (documented, not modelled):** free hits after a no-ball; mid-over bowler changes
+  (for example, injury); a run 4 is counted as a "four"; byes off a no-ball count as byes.

@@ -68,6 +68,15 @@ Updated as each part lands.
   one `INSERT … ON CONFLICT … DO UPDATE` (create or promote, idempotent).
 - `src/database/seed-admin.ts`: the CLI wrapper (`npm run db:seed:admin`).
 
+## Scoring engine (`src/scoring/`)
+
+- `engine.ts` `applyBall(state, ball)`: clone → (start innings 2 after the break) → `validateBall()` →
+  team total and extras → striker stats → bowler stats → swap on odd runs run → wicket (the new batter
+  takes the dismissed batter's end) → end-of-innings checks (target, all out, overs) → end-of-over
+  (bowler change, swap if play continues) → match result → `lastBall` summary.
+- `overs.ts`: `formatOvers()` ("18.3") and `runRate()`.
+- `types.ts`: `BallInput`, `MatchState`, `InningsState`, `BallOutcome`. Pure data.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

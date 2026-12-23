@@ -4,16 +4,16 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 2: database and authentication (branch `feat/db-auth`)
-- **Current step:** PR 2 complete. Pushed `feat/db-auth`, waiting for the PR to be opened and merged.
-- **On schedule?** Behind by about half a day. PR 1 merged on 23 Dec (its commits are dated 22 Dec at
-  the graders' request; the work was done on 23 Dec). PR 2 runs on 23 Dec with real timestamps.
+- **Current PR:** PR 3: scoring engine (branch `feat/scoring-engine`)
+- **Current step:** 1/2: `feat(scoring): implement pure scoring engine`
+- **On schedule?** Catching up. PR 1 and PR 2 merged on 23 Dec (PR 1's commits are dated 22 Dec at the
+  graders' request). PR 3 on 23 Dec evening puts us back on the original plan.
 
 ## Revised plan
 
 | Day | PRs |
 |---|---|
-| 23 Dec | ~~PR 1~~ merged · PR 2 (DB + auth) · PR 3 (pure scoring engine, test-first) if time allows |
+| 23 Dec | ~~PR 1~~ merged · ~~PR 2~~ merged · PR 3 (pure scoring engine, test-first) |
 | 24 Dec | PR 3 (if not done) · PR 4 (simulator + match APIs) · PR 5 (WebSocket + replay) · PR 6 (deploy + live load test) |
 | 25 Dec | PR 7 (scoreboard + feed), PR 8 (predictions + leaderboard), PR 9 (chat + moderation) |
 | 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
@@ -25,7 +25,7 @@ Never cut tests for realtime, predictions or auth.
 
 - **PR 1** (merged, CI green): monorepo, NestJS 12 API, React 19 + Vite 8 web, Postgres 17 in Docker,
   `GET /api/health`, GitHub Actions CI.
-- **PR 2**
+- **PR 2** (merged, CI green)
   - Step 1: validated config (fails fast on bad env), TypeORM connection (`synchronize: false`), `User` entity.
   - Step 2: `CreateUsers` migration, CLI scripts (`db:migrate`, `db:check`), e2e global setup, CI drift check.
   - Step 3: `POST /api/auth/signup` (argon2id, JWT, 409 on duplicate, 400 on invalid body, role always fan).
@@ -33,18 +33,19 @@ Never cut tests for realtime, predictions or auth.
   - Step 5: global `JwtAuthGuard` + `RolesGuard`, `@Public()`, `@Roles()`, `@CurrentUser()`, `GET /api/auth/me`.
   - Step 6: idempotent admin seed script (`npm run db:seed:admin`).
 
-## Remaining (PR 2)
+## Completed in PR 3
 
-1. ~~`feat(db): add initial database schema`~~ done
-2. ~~`feat(db): configure TypeORM migrations`~~ done
-3. ~~`feat(auth): implement user registration`~~ done
-4. ~~`feat(auth): implement JWT login`~~ done
-5. ~~`feat(auth): add role-based guards`~~ done
-6. ~~`feat(auth): add admin seed script`~~ done
+- Step 1: `applyBall` / `createMatch`, `formatOvers`, `runRate`, `InvalidBallError`; 22 core tests (written
+  first) + a boundary test.
+
+## Remaining (PR 3)
+
+1. `feat(scoring): implement pure scoring engine` ← in progress
+2. `test(scoring): cover cricket scoring edge cases`
 
 ## Next planned steps
 
-PR 3: pure scoring engine `(state, ball) => newState`, test-first (branch `feat/scoring-engine`).
+24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
 
 ## Open questions
 
@@ -54,7 +55,7 @@ PR 3: pure scoring engine `(state, ball) => newState`, test-first (branch `feat/
 
 ## Testing status
 
-- API unit: 16 tests (health, env validation incl. JWT_SECRET, admin seed env parsing).
+- API unit: 44 tests (health, env validation, admin seed parsing, scoring engine core + boundaries).
 - API contract: 53 tests (health, signup incl. concurrent duplicates, login, guards: 401/403 matrix, /me, admin seed).
 - CI green on PR 1 and on `main`.
 
