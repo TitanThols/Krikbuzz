@@ -76,6 +76,8 @@ Updated as each part lands.
   (bowler change, swap if play continues) → match result → `lastBall` summary.
 - `overs.ts`: `formatOvers()` ("18.3") and `runRate()`.
 - `types.ts`: `BallInput`, `MatchState`, `InningsState`, `BallOutcome`. Pure data.
+- Tests: `engine.spec.ts` (core rules), `engine.edge-cases.spec.ts` (wickets, endings, results,
+  invalid input), `scoring.boundaries.spec.ts` (no framework/DB imports allowed).
 
 ## Health endpoint
 

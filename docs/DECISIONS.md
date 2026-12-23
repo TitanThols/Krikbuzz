@@ -304,3 +304,19 @@ Revise these before interviews.
   (0 before the first legal ball).
 - **Simplifications (documented, not modelled):** free hits after a no-ball; mid-over bowler changes
   (for example, injury); a run 4 is counted as a "four"; byes off a no-ball count as byes.
+
+## D-027 · Scoring edge cases and how the tests were validated
+
+- **Covered:** wicket on the last ball (the new batter ends up non-striker after the over-end swap);
+  run-outs of either batter, with and without completed runs, and off a no-ball; stumped off a wide;
+  overs with extras still needing 6 legal balls; all out; overs complete; innings 2 starting
+  automatically with target = first innings + 1; target reached mid-over (by runs, or by a wide) ending
+  the match at once; win by wickets, win by runs, tie; 15 kinds of invalid delivery, each leaving the
+  state untouched; bowler quota, consecutive overs, mid-over changes.
+- **Mutation testing (by hand):** four realistic bugs were planted one at a time (credit run-outs to the
+  bowler, count wides as balls faced, ignore the target, swap ends after the final over). The first three
+  were caught. The fourth survived, so a test was added ("batters do not change ends after the final
+  over"), and now all four are caught.
+- **Lesson worth repeating in interviews:** four first-run failures were all bugs in the *tests*, not the
+  engine. The engine's validation (consecutive overs, "not at the crease") correctly rejected impossible
+  sequences that the test helpers had produced. Strict input validation pays for itself.

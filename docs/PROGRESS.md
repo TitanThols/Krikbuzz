@@ -5,8 +5,8 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 3: scoring engine (branch `feat/scoring-engine`)
-- **Current step:** 1/2: `feat(scoring): implement pure scoring engine`
-- **On schedule?** Catching up. PR 1 and PR 2 merged on 23 Dec (PR 1's commits are dated 22 Dec at the
+- **Current step:** PR 3 complete. Pushed `feat/scoring-engine`, waiting for the PR to be opened and merged.
+- **On schedule?** Yes, for 23 Dec (PRs 1–3 done). PR 1 and PR 2 merged on 23 Dec (PR 1's commits are dated 22 Dec at the
   graders' request). PR 3 on 23 Dec evening puts us back on the original plan.
 
 ## Revised plan
@@ -37,11 +37,12 @@ Never cut tests for realtime, predictions or auth.
 
 - Step 1: `applyBall` / `createMatch`, `formatOvers`, `runRate`, `InvalidBallError`; 22 core tests (written
   first) + a boundary test.
+- Step 2: 35 edge-case tests; hand mutation testing (4/4 planted bugs caught).
 
 ## Remaining (PR 3)
 
-1. `feat(scoring): implement pure scoring engine` ← in progress
-2. `test(scoring): cover cricket scoring edge cases`
+1. ~~`feat(scoring): implement pure scoring engine`~~ done
+2. ~~`test(scoring): cover cricket scoring edge cases`~~ done
 
 ## Next planned steps
 
@@ -55,7 +56,7 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- API unit: 44 tests (health, env validation, admin seed parsing, scoring engine core + boundaries).
+- API unit: 79 tests (health, env validation, admin seed parsing, scoring engine: 22 core + 35 edge cases + boundaries).
 - API contract: 53 tests (health, signup incl. concurrent duplicates, login, guards: 401/403 matrix, /me, admin seed).
 - CI green on PR 1 and on `main`.
 
