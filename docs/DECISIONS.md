@@ -276,3 +276,47 @@ Revise these before interviews.
 - **Testability:** the logic lives in `src/users/admin-seed.ts` (`parseAdminSeedEnv`, `seedAdmin`).
   The CLI file is a thin wrapper. Contract tests cover create, idempotency, password rotation and promotion.
 - **Never logs the password.**
+
+## D-026 · Pure scoring engine
+
+- **Shape:** `applyBall(state, ball) → newState` in `src/scoring/engine.ts`, plus `createMatch()`.
+  No Nest, TypeORM, `pg`, clock or I/O. An architecture test (`scoring.boundaries.spec.ts`) fails CI if
+  any engine file imports them.
+- **Purity:** the input is `structuredClone`d and never mutated (tested by deep-freezing the input).
+  The same state and ball always produce the same result, which is what makes the simulator replayable
+  after a restart (D-010).
+- **Invalid input throws `InvalidBallError`** instead of corrupting the scorecard. Examples: the wrong
+  bowler mid-over, a bowler bowling consecutive overs or more than `maxOversPerBowler`, "caught" off a
+  no-ball, runs off the bat on a wide.
+- **Input:** `{ bowler, batterRuns, extra?, extraRuns?, wicket? }`. `extraRuns` excludes the automatic
+  1-run wide/no-ball penalty, so a wide that reaches the boundary is `extraRuns: 4` → 5 wides.
+- **Rules encoded:**
+  - Wides and no-balls are not legal balls; overs count legal balls only.
+  - A wide isn't a ball faced; a no-ball is.
+  - The bowler is charged for runs off the bat plus wides and no-balls, never for byes or leg-byes.
+  - Strike rotates on an odd number of runs actually run (bat + byes, or runs off a wide), then again at
+    the end of the over. So a single off the 6th ball keeps strike.
+  - On a wicket, the new batter takes the dismissed batter's end (after any rotation). Run-outs are not
+    credited to the bowler.
+- **Output for ball messages:** `state.lastBall` = innings, zero-based `over`, `ballInOver` (legal balls
+  in that over so far), `legal`, runs, wicket, `overComplete` / `inningsComplete` / `matchComplete`.
+- **Helpers:** `formatOvers(111) = "18.3"`, `runRate(runs, legalBalls) = runs / (legalBalls / 6)`
+  (0 before the first legal ball).
+- **Simplifications (documented, not modelled):** free hits after a no-ball; mid-over bowler changes
+  (for example, injury); a run 4 is counted as a "four"; byes off a no-ball count as byes.
+
+## D-027 · Scoring edge cases and how the tests were validated
+
+- **Covered:** wicket on the last ball (the new batter ends up non-striker after the over-end swap);
+  run-outs of either batter, with and without completed runs, and off a no-ball; stumped off a wide;
+  overs with extras still needing 6 legal balls; all out; overs complete; innings 2 starting
+  automatically with target = first innings + 1; target reached mid-over (by runs, or by a wide) ending
+  the match at once; win by wickets, win by runs, tie; 15 kinds of invalid delivery, each leaving the
+  state untouched; bowler quota, consecutive overs, mid-over changes.
+- **Mutation testing (by hand):** four realistic bugs were planted one at a time (credit run-outs to the
+  bowler, count wides as balls faced, ignore the target, swap ends after the final over). The first three
+  were caught. The fourth survived, so a test was added ("batters do not change ends after the final
+  over"), and now all four are caught.
+- **Lesson worth repeating in interviews:** four first-run failures were all bugs in the *tests*, not the
+  engine. The engine's validation (consecutive overs, "not at the crease") correctly rejected impossible
+  sequences that the test helpers had produced. Strict input validation pays for itself.
