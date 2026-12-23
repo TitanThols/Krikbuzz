@@ -171,3 +171,27 @@ Revise these before interviews.
 - **Verified locally:** `actionlint` passes, and the full pipeline passes on a fresh clone with `npm ci`.
 - **Merge gate (manual step on GitHub):** after the first run, mark the `Lint, typecheck, test, build`
   check as required in the branch protection settings for `main`.
+
+## D-019 · Validated configuration that fails fast
+
+- **Choice:** `@nestjs/config` with a `validate` function built on class-validator
+  (`src/config/env.validation.ts`). Every variable the app reads is declared there with its rules.
+- **Why:** A missing `DATABASE_URL` (or, from Step 4, `JWT_SECRET`) crashes at startup with a clear
+  message, instead of failing on the first request hours later.
+- **Detail:** Env values are strings. `enableImplicitConversion` converts them using the property
+  types, which relies on TypeScript's decorator metadata (`emitDecoratorMetadata` + `reflect-metadata`).
+
+## D-020 · TypeORM setup and schema conventions
+
+- **Choice:** TypeORM 1.x via `TypeOrmModule.forRootAsync`, with `synchronize: false`. One function,
+  `buildDataSourceOptions()`, is shared by the app and the CLI. Entities are listed as classes, not globs.
+- **Schema grows per feature:** PR 2 creates `users` only. Each later table arrives in the PR that
+  uses it, with its own migration.
+- **Explicit constraint names** (`users_pkey`, `users_email_key`, `users_role_check`): readable
+  errors, and the hand-written migration matches the entity exactly.
+- **Role as `varchar` + `CHECK`**, not a Postgres `ENUM`: enums are awkward to change in migrations.
+  The CHECK gives the same guarantee.
+- **`select: false` on `passwordHash`:** the hash is excluded from every query by default. Code has to
+  ask for it explicitly (login only), so it can't leak into an API response by accident.
+- **Tests:** `test/setup.ts` loads `reflect-metadata` for Vitest (Nest normally loads it at boot).
+  Contract tests always target `krikbuzz_test` and run files one at a time (`fileParallelism: false`).

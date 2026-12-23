@@ -18,6 +18,15 @@ Updated as each part lands.
 - `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
 - `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
 
+## Configuration and database connection
+
+- `src/config/env.validation.ts` `validateEnv()`: turns `process.env` into a typed, validated
+  `EnvironmentVariables` object. It throws (and the app exits) if anything is missing or malformed.
+- `src/app.module.ts`: `ConfigModule.forRoot({ validate })`, then `TypeOrmModule.forRootAsync`,
+  which reads `DATABASE_URL` from `ConfigService` and calls `buildDataSourceOptions()`.
+- `src/users/user.entity.ts` `User`: id (uuid), email (unique), name, passwordHash (`select: false`),
+  role (`fan`|`admin`, CHECK), createdAt.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.

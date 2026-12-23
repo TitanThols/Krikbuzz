@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { TypeOrmModule } from '@nestjs/typeorm';
+import { type EnvironmentVariables, validateEnv } from './config/env.validation.js';
+import { buildDataSourceOptions } from './database/data-source-options.js';
 import { HealthModule } from './health/health.module.js';
 
 /**
@@ -6,6 +10,21 @@ import { HealthModule } from './health/health.module.js';
  * `imports` as they are built.
  */
 @Module({
-  imports: [HealthModule],
+  imports: [
+    ConfigModule.forRoot({
+      isGlobal: true,
+      cache: true,
+      // Local dev: apps/api/.env or the repo-root .env. In production the host
+      // injects real environment variables, which always win over files.
+      envFilePath: ['.env', '../../.env'],
+      validate: validateEnv,
+    }),
+    TypeOrmModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<EnvironmentVariables, true>) =>
+        buildDataSourceOptions(config.get('DATABASE_URL', { infer: true })),
+    }),
+    HealthModule,
+  ],
 })
 export class AppModule {}
