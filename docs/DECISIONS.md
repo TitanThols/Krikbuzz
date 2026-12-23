@@ -105,3 +105,69 @@ Revise these before interviews.
   cached; template fallbacks are not.
 - **Volume:** No cache would mean about 34,560 calls/day. With about 8 seeds × 250 balls, there are
   about 2,000 unique balls ever.
+
+## D-014 · NestJS 12 tooling: ES modules, Vitest, oxlint
+
+- **Choice:** Keep what `nest new` generates in NestJS 12: ES modules (`"type": "module"`),
+  Vitest for tests, oxlint for linting.
+- **Alternative:** Jest, as the original brief said. Jest's ES-module support is still experimental,
+  so we'd need `--experimental-vm-modules` with ts-jest, or a CommonJS rewrite.
+- **Why:** Vitest runs ES modules and TypeScript natively, and its API is Jest-compatible
+  (`describe`/`it`/`expect`; `vi.fn()` instead of `jest.fn()`). The brief's testing goals are unchanged.
+- **Consequence:** Relative imports need a `.js` extension (`./app.module.js`), even in `.ts` files.
+  Node resolves the compiled output, and that is the file name it will see.
+- **Removed from the scaffold:** `@nestjs/observe` (hosted telemetry that sends data to a third party
+  and needs keys), `@nestjs/mau` and the `deploy` script (Nest's own hosting; we use Render), and
+  generator-written `AGENTS.md`/`CLAUDE.md`.
+
+## D-015 · Frontend dev setup: Vite proxy, one origin
+
+- **Choice:** In dev, Vite (port 5173) proxies `/api` and `/ws` to NestJS (port 3000). In production,
+  NestJS serves the built app. Either way, the browser only sees one origin.
+- **Why:** No CORS configuration and no backend URL baked into the bundle. The frontend uses
+  relative URLs (`/api/...`, `ws(s)://<same host>/ws`) everywhere.
+- **Detail:** `ws: true` on the `/ws` proxy forwards the HTTP Upgrade handshake that WebSockets need.
+- **Two TypeScript versions:** the web template pins TS 7 (the Go-based compiler); the Nest 12
+  toolchain expects TS 6. npm workspaces put TS 6 at the root and nest TS 7 under `apps/web/node_modules`.
+
+## D-016 · Local Postgres in Docker
+
+- **Choice:** `postgres:17-alpine` via Docker Compose, on `127.0.0.1:5433`, with a named volume.
+  An init script creates a second database, `krikbuzz_test`, for integration tests.
+- **Why 17:** matches the local `psql` 17 client and is offered by Render (confirm in PR 6).
+- **Why 5433 and 127.0.0.1:** a Homebrew Postgres already owns 5432. Binding to localhost keeps the
+  weak dev password off the network.
+- **Why a separate test database:** tests truncate tables between runs, and that must never touch dev data.
+- **Gotcha:** `docker-entrypoint-initdb.d` scripts run **only when the volume is first created**.
+  To re-run them: `docker compose down -v` (this deletes local data).
+- **Config:** one root `.env` (copied from `.env.example`) feeds both Compose and the API.
+  `.env.example` holds placeholders and local-only defaults; real secrets live only in `.env` and Render.
+
+## D-017 · Health endpoint and shared app setup
+
+- **Choice:** `GET /api/health` returns exactly `{ "status": "ok" }`. It is a **liveness** check and
+  does not query the database.
+- **Alternative:** a readiness check that pings Postgres and returns 503 when it is down.
+- **Why:** Render restarts an instance whose health check fails. A brief Postgres blip would then
+  kill a healthy process and every open WebSocket. If we need DB health later, it goes on a
+  separate route, so the contract shape stays exact.
+- **`configureApp()`:** the e2e tests build the app from `AppModule`, not `main.ts`. Global
+  configuration (the `/api` prefix now; pipes and the WebSocket adapter later) lives in
+  `src/app.setup.ts`, and both call it, so tests hit the same routes as production.
+- **Tests:** `*.spec.ts` are unit tests (`npm test`). `test/*.e2e-spec.ts` are contract tests that
+  boot the app and send real HTTP requests with supertest (`npm run test:e2e`). `--passWithNoTests`
+  was removed, so a broken test glob fails instead of passing silently.
+
+## D-018 · CI on GitHub Actions
+
+- **Trigger:** every pull request, plus pushes to `main`. One job runs `npm ci`, lint, typecheck,
+  unit tests, e2e tests and build.
+- **Postgres service:** `postgres:17-alpine` on port 5433, the same as local, so integration tests
+  from PR 2 on use the same `DATABASE_URL` shape everywhere.
+- **`npm ci`, not `npm install`:** installs exactly what the lockfile says and fails if it is out of
+  sync with `package.json`. The build is reproducible.
+- **Safety:** `permissions: contents: read` (least privilege) and `concurrency` with
+  `cancel-in-progress` (a new push cancels the stale run). `JWT_SECRET` in CI is a throwaway value.
+- **Verified locally:** `actionlint` passes, and the full pipeline passes on a fresh clone with `npm ci`.
+- **Merge gate (manual step on GitHub):** after the first run, mark the `Lint, typecheck, test, build`
+  check as required in the branch protection settings for `main`.

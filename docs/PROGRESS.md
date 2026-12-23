@@ -5,7 +5,7 @@ _Read this first at the start of every session._
 ## Status
 
 - **Current PR:** PR 1: repository setup and application skeletons
-- **Current step:** 1/6: `chore(repo): initialize monorepo structure`
+- **Current step:** PR 1 complete. Pushed `chore/repo-setup`, waiting for the PR to be opened and merged.
 - **On schedule?** Behind by one day. Work started on 23 Dec instead of 22 Dec. The plan below
   compresses the remaining days. The 22 Dec commits are backdated at the graders' request; the
   work itself was done on 23 Dec.
@@ -24,16 +24,25 @@ Never cut tests for realtime, predictions or auth.
 
 ## Completed
 
-- Nothing merged yet.
+- Step 1 `chore(repo): initialize monorepo structure` pushed to `main` (initial commit).
+- Step 2 `feat(api): initialize NestJS application`: NestJS 12 in `apps/api` (strict TS, ES modules, Vitest, oxlint).
+- Step 3 `feat(web): initialize React and Vite application`: React 19 + Vite 8, dev proxy for `/api` and `/ws`.
+- Step 4 `chore(docker): configure PostgreSQL environment`: Postgres 17 on `127.0.0.1:5433`, `.env.example`.
+- Step 5 `feat(api): implement health endpoint`: unit test + contract (e2e) test.
+- Step 6 `ci(github): configure pull request validation`: GitHub Actions with a Postgres service.
 
 ## Remaining (PR 1)
 
-1. `chore(repo): initialize monorepo structure` ← in progress
-2. `feat(api): initialize NestJS application`
-3. `feat(web): initialize React and Vite application`
-4. `chore(docker): configure PostgreSQL environment`
-5. `feat(api): implement health endpoint`
-6. `ci(github): configure pull request validation`
+1. ~~`chore(repo): initialize monorepo structure`~~ done
+2. ~~`feat(api): initialize NestJS application`~~ done
+3. ~~`feat(web): initialize React and Vite application`~~ done
+4. ~~`chore(docker): configure PostgreSQL environment`~~ done
+5. ~~`feat(api): implement health endpoint`~~ done
+6. ~~`ci(github): configure pull request validation`~~ done
+
+## Next planned steps
+
+PR 3 (scoring engine, test-first), then PR 2 (database + auth).
 
 ## Open questions
 
@@ -43,7 +52,8 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- No tests yet.
+- API: 1 unit test, 2 contract tests (`GET /api/health`), all passing. A mutation check confirmed the contract test fails on a wrong body.
+- `lint`, `typecheck` and `build` pass for both apps.
 
 ## Deployment status
 

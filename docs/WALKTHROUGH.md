@@ -11,6 +11,40 @@ Updated as each part lands.
 - `.gitignore`: keeps `node_modules`, build output and every `.env*` file out of git, except
   `.env.example`, which holds placeholders only.
 
+## Backend bootstrap (`apps/api`)
+
+- `src/main.ts` `bootstrap()`: creates the Nest app from `AppModule`, applies `configureApp()`
+  (`src/app.setup.ts`, which sets the `/api` prefix and is shared with the e2e tests), enables shutdown hooks (SIGTERM → cleanup, used later by the simulator lock), listens on `PORT`.
+- `src/app.module.ts`: the root module. Every feature module gets added to its `imports`.
+- `tsconfig.build.json`: compiles only `src/` (no specs) into `dist/`; `npm run start:prod` runs `dist/main.js`.
+
+## Health endpoint
+
+- `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
+  Liveness only, with no DB call (see D-017).
+- `test/health.e2e-spec.ts`: boots `AppModule` + `configureApp()`, asserts the exact body and that
+  `/health` (no prefix) is a 404.
+
+## Frontend bootstrap (`apps/web`)
+
+- `index.html` loads `src/main.tsx`, which mounts `<App />` into `#root` inside `<StrictMode>`.
+- `vite.config.ts`: dev proxy, so `/api` → `http://localhost:3000` and `/ws` → the same host with
+  `ws: true` (forwards the WebSocket Upgrade). The app only ever uses relative URLs.
+- `npm run build` = `tsc -b` (type-check only, `noEmit`) then `vite build` → `apps/web/dist/`,
+  which NestJS will serve in production.
+
+## Local database
+
+- `docker-compose.yml`: one `postgres:17-alpine` service on `127.0.0.1:5433`. The healthcheck runs
+  `pg_isready`, and `npm run db:up` uses `--wait` so it returns only once Postgres accepts connections.
+- `docker/postgres/init/01-create-test-db.sql` creates `krikbuzz_test` on first volume creation.
+- `.env.example` lists every variable the app reads. Copy it to `.env` (git-ignored).
+
+## Continuous integration
+
+- `.github/workflows/ci.yml`: on every PR, `npm ci`, then lint, typecheck, `npm test`,
+  `npm run test:e2e`, `npm run build`, with a Postgres 17 service on port 5433 for integration tests.
+
 ## Interview questions (filled in as the code lands)
 
 ### 1. How does a reconnecting fan get missed balls?
