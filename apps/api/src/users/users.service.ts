@@ -20,6 +20,10 @@ export class UsersService {
     return this.users.save(this.users.create(data));
   }
 
+  findById(id: string): Promise<User | null> {
+    return this.users.findOneBy({ id });
+  }
+
   /**
    * The one query that loads the password hash (excluded by default via
    * `select: false`). Only login should call this.

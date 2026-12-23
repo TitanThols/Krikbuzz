@@ -245,3 +245,20 @@ Revise these before interviews.
 - **Loading the hash:** `UsersService.findByEmailWithPasswordHash()` is the only query that selects
   `passwordHash` (excluded by default).
 - **Not yet:** brute-force throttling on login. Candidate for PR 9, alongside the chat rate limiter.
+
+## D-024 · Guards: secure by default
+
+- **Choice:** two global guards (`APP_GUARD`), run in order:
+  1. `JwtAuthGuard`: every HTTP route needs `Authorization: Bearer <jwt>` unless marked `@Public()`.
+     Missing, malformed, forged, tampered, `alg: none`, expired, or a bad role claim → **401**.
+  2. `RolesGuard`: only on routes with `@Roles('admin')`. Valid token but wrong role → **403**.
+- **Alternative:** `@UseGuards(JwtAuthGuard)` on each protected route.
+- **Why global:** a forgotten `@Public()` is a loud 401 that contract tests catch (a mutation test
+  proves it). A forgotten `@UseGuards` is a silent security hole.
+- **Rule for future PRs:** every public GET (`/matches`, `/balls`, `/leaderboard`) must carry `@Public()`.
+- **HTTP only:** both guards return `true` for non-HTTP contexts. The WebSocket feed is public by contract.
+- **401 vs 403:** 401 = "we don't know who you are". 403 = "we know, and you're not allowed".
+  An admin route with no token gives 401, not 403.
+- **`GET /api/auth/me`:** returns the profile, and 401 if the account behind a valid token was deleted.
+- **Tests:** a probe controller mounted only in `test/auth-guards.e2e-spec.ts` exercises public,
+  authenticated and admin routes before real admin endpoints exist.

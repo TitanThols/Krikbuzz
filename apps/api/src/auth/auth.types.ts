@@ -1,4 +1,15 @@
+import type { Request } from 'express';
 import type { User, UserRole } from '../users/user.entity.js';
+
+/** Who is calling, as proven by a verified JWT. Attached to the request by JwtAuthGuard. */
+export interface AuthUser {
+  id: string;
+  role: UserRole;
+}
+
+export interface AuthenticatedRequest extends Request {
+  user?: AuthUser;
+}
 
 /** What the API ever reveals about a user. Never includes the password hash. */
 export interface PublicUser {

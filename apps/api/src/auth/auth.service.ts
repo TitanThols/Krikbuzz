@@ -4,7 +4,13 @@ import { JwtService } from '@nestjs/jwt';
 import { isUniqueViolation } from '../common/postgres-errors.js';
 import type { User } from '../users/user.entity.js';
 import { UsersService } from '../users/users.service.js';
-import { type AuthResponse, type JwtPayload, toPublicUser } from './auth.types.js';
+import {
+  type AuthResponse,
+  type AuthUser,
+  type JwtPayload,
+  type PublicUser,
+  toPublicUser,
+} from './auth.types.js';
 import type { LoginDto } from './dto/login.dto.js';
 import type { SignupDto } from './dto/signup.dto.js';
 import { hashPassword, verifyPassword } from './password.js';
@@ -52,6 +58,13 @@ export class AuthService {
       throw err;
     }
     return this.issueToken(user);
+  }
+
+  /** The caller's current profile. 401 if the account behind a valid token no longer exists. */
+  async me(caller: AuthUser): Promise<PublicUser> {
+    const user = await this.users.findById(caller.id);
+    if (!user) throw new UnauthorizedException('Invalid or expired token');
+    return toPublicUser(user);
   }
 
   private async issueToken(user: User): Promise<AuthResponse> {

@@ -52,6 +52,16 @@ Updated as each part lands.
   password against the stored hash, or against `dummyHash` if there's no such user, so both paths take
   ~28 ms. Either failure throws the same `UnauthorizedException('Invalid email or password')`.
 
+## Guards (who may call what)
+
+- `src/auth/guards/jwt-auth.guard.ts` `JwtAuthGuard.canActivate()`: skip if `@Public()`. Otherwise
+  extract the Bearer token, `jwtService.verifyAsync` (signature + HS256 + expiry), check the claims,
+  and set `request.user = { id, role }`. Any failure → 401.
+- `src/auth/guards/roles.guard.ts` `RolesGuard.canActivate()`: if the route has `@Roles(...)` and
+  `request.user.role` isn't listed → 403.
+- Both are registered as `APP_GUARD` in `src/auth/auth.module.ts`, so they apply to every route.
+- `@CurrentUser()` (`src/auth/decorators/current-user.decorator.ts`) hands `request.user` to a handler.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
