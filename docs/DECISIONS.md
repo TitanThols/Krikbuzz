@@ -517,3 +517,30 @@ Revise these before interviews.
 - **Verified:** a test holds the row lock, sends a prediction, confirms in `pg_stat_activity` that it is
   waiting, bowls over 0's first ball and commits; the prediction gets 409. With the lock removed the same
   test gets 201 (mutation check). Five identical concurrent requests give one 201 and four 409s.
+
+## D-039 · Scoring predictions and the leaderboard
+
+- **Where scoring runs:** inside the simulator's ball transaction, right after the ball is inserted
+  (`settlePredictions`, a plain function). The ball and the points it settles commit together or not at all:
+  a crash between "ball stored" and "points awarded" is impossible, so there is nothing to catch up on after
+  a restart. The cost is that the simulator imports one function from `predictions/`; the predictions module
+  imports the simulator for everything else, so there is no module cycle.
+- **What is scored:** when a ball completes an over, or ends the innings mid-over, that over is scored on the
+  sum of `total_runs` of its stored balls (extras included). Points come from `pointsFor()` (10 exact,
+  3 neighbour, 0 otherwise; `0-5` and `11+` are not neighbours), one `UPDATE` per bucket, so the TypeScript
+  function is the only definition of scoring.
+- **Idempotent:** every update has `status = 'pending'` in its `WHERE`. Settling the same over twice changes
+  nothing the second time (tested, and mutation-checked by removing that condition).
+- **Voiding:** when an innings ends, pending predictions for its later overs are voided (they can never be
+  bowled). When the match ends, anything still pending in that run is voided. An admin `new-run` voids
+  everything pending in older runs. Void predictions score nothing and don't count as played.
+- **Leaderboard:** `SUM(points)` of scored predictions per fan across all runs of the match, so points
+  accumulate over demo loops and survive restarts. `RANK()` (ties share a rank), top 20, names only (no
+  emails). A partial index on `(match_id, user_id) WHERE status = 'scored'` serves it.
+- **Pushes:** after any ball that ends an over, innings or match, the whole top 20 goes out over the same
+  WebSocket as `{"type":"leaderboard","matchId","afterSeq","leaderboard":[...]}`. About 40 pushes per loop,
+  one small query each. Pushes are queued so an older board can't overtake a newer one; `afterSeq` (not
+  `seq`, which belongs to balls) lets a client ignore stale copies. Clients still replaying history are
+  skipped; they load the board over HTTP when the page opens.
+- **At 100,000 fans:** the aggregate query would get slow. The next step would be a `fan_points` table updated
+  in the same settle transaction, and pushing only when the top 20 actually changes.

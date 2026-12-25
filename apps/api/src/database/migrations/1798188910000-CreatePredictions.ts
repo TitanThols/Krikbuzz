@@ -34,6 +34,11 @@ export class CreatePredictions1798188910000 implements MigrationInterface {
       CREATE INDEX "predictions_pending_idx" ON "predictions" ("match_id", "run_number", "innings", "over")
       WHERE "status" = 'pending'
     `);
+    // The leaderboard sums scored predictions per fan for one match.
+    await queryRunner.query(`
+      CREATE INDEX "predictions_leaderboard_idx" ON "predictions" ("match_id", "user_id")
+      WHERE "status" = 'scored'
+    `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {

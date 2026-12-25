@@ -32,7 +32,10 @@ describe('WS with 50 clients (integration)', () => {
 
     const received = new Map<TestFeedClient, number[]>(clients.map((c) => [c, []]));
     for (const client of clients) {
-      client.socket.on('message', () => received.get(client)!.push(Date.now()));
+      // Time ball messages only: leaderboard pushes share the socket (D-039).
+      client.socket.on('message', (data) => {
+        if ((data as Buffer).toString('utf8').includes('"type":"ball"')) received.get(client)!.push(Date.now());
+      });
     }
     const simulator = app.get(SimulatorService);
     const committedAt: number[] = [];

@@ -84,7 +84,7 @@ describe('prediction locking (D-038)', () => {
   it('concurrent identical predictions: exactly one 201 and one 409', async () => {
     const body = { innings: 1, over: 3, bucket: '11+' };
     const results = await Promise.all(Array.from({ length: 5 }, () => predict(body)));
-    const statuses = results.map((r) => r.status).sort();
+    const statuses = results.map((r) => r.status).sort((a, b) => a - b);
     expect(statuses).toEqual([201, 409, 409, 409, 409]);
     const stored: unknown[] = await db.query('SELECT 1 FROM predictions');
     expect(stored).toHaveLength(1);

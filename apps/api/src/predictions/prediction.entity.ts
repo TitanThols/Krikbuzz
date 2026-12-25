@@ -17,6 +17,7 @@ export type PredictionStatus = (typeof PREDICTION_STATUSES)[number];
 @Check('predictions_bucket_check', `"bucket" IN ('0-5', '6-10', '11+')`)
 @Check('predictions_status_check', `"status" IN ('pending', 'scored', 'void')`)
 @Index('predictions_pending_idx', ['matchId', 'runNumber', 'innings', 'over'], { where: `"status" = 'pending'` })
+@Index('predictions_leaderboard_idx', ['matchId', 'userId'], { where: `"status" = 'scored'` })
 export class Prediction {
   @PrimaryGeneratedColumn('uuid', { primaryKeyConstraintName: 'predictions_pkey' })
   id: string;
