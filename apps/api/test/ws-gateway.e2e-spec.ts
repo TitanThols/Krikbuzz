@@ -59,4 +59,23 @@ describe('WS /ws gateway (contract)', () => {
     expect(closed.code).toBe(1008);
     expect(client.messages).toEqual([{ type: 'error', message }]);
   });
+
+  describe('broadcasting', () => {
+    it('pushes every new ball to every connected client, in order, as type "ball"', async () => {
+      const hub = app.get(RealtimeHub);
+      const a = await open('?matchId=demo');
+      const b = await open('?matchId=demo');
+      await a.waitFor(() => hub.clientCount('demo') === 2);
+
+      const simulator = app.get(SimulatorService);
+      for (let i = 0; i < 3; i++) await simulator.bowlNext();
+
+      for (const client of [a, b]) {
+        await client.waitFor((c) => c.seqs.length === 3);
+        expect(client.seqs).toEqual([1, 2, 3]);
+        expect(client.messages.every((m) => m.type === 'ball' && Number.isInteger(m.seq))).toBe(true);
+      }
+      expect(a.raw).toEqual(b.raw); // byte-identical: serialised once
+    });
+  });
 });
