@@ -79,6 +79,43 @@ Updated as each part lands.
 - Tests: `engine.spec.ts` (core rules), `engine.edge-cases.spec.ts` (wickets, endings, results,
   invalid input), `scoring.boundaries.spec.ts` (no framework/DB imports allowed).
 
+## Demo simulator (`src/simulator/`)
+
+- `demo-script.ts` `generateDemoMatch(seed)`: a seeded PRNG (`random.ts`, mulberry32) picks each
+  delivery's outcome from a T20-like weight table; `pickBowler()` always picks the eligible bowler with the
+  fewest overs (6 bowlers × 4 overs covers 20, never consecutive). Every delivery is run through the real
+  `applyBall`, so an impossible delivery throws. 8 seeds in `DEMO_SEEDS`; run n uses `seedForRun(n)`.
+- `simulator.service.ts` `SimulatorService`:
+  - `onApplicationBootstrap` → `ensureDemoMatch()` (`INSERT … ON CONFLICT DO NOTHING`) → `start()` if
+    `SIMULATOR_ENABLED`.
+  - `tryBecomeLeader()`: a dedicated connection (`createQueryRunner().connect()`) runs
+    `pg_try_advisory_lock`. No lock → retry in 1 s. Lock → `scheduleTick(0)`.
+  - `tick()`: pings the lock connection (lost → step down, re-elect) → `bowlNext()` → schedules the next
+    tick for `SIMULATOR_TICK_MS` minus the time this tick took (chained `setTimeout`).
+  - `bowlNext()` → `serialize()` (one write at a time) → `advance()`: one transaction that locks the demo
+    row (`SELECT … FOR UPDATE`), starts the next run if the last one is complete, applies the next scripted
+    delivery, builds the message (`matches/ball-message.ts`), serialises it **once**, inserts the `balls`
+    row and updates the `matches` row. **After** the commit: `BallEvents.publish()`.
+  - `startNewRun()`: same lock, moves to the next run/seed; the next tick bowls its first ball.
+  - `onModuleDestroy()`: stop ticking, wait for the in-flight write, `pg_advisory_unlock`, release.
+- `ball-events.ts` `BallEvents`: in-process pub/sub (the WebSocket hub subscribes in PR 5).
+
+## Match endpoints (`src/matches/`)
+
+- Tables: `matches` (one row per match; for the demo also the simulator checkpoint: run, seed,
+  next delivery, last seq, scorecard `state` as jsonb) and `balls` (PK `(match_id, seq)`, the
+  ball message as text, plus `innings`, `over`, `total_runs` columns for later queries).
+- `GET /api/matches` → `MatchesService.list()` → a JSON array of summaries (`id`, `status: "live"`,
+  `run`, `lastSeq`, teams, innings scores).
+- `GET /api/matches/:id` → `snapshot()`: summary + full `state` (the scorecard the web app loads first).
+- `GET /api/matches/:id/balls?since=` → `BallsQueryDto` validates `since` (missing → 0; not a
+  non-negative integer → 400) → 404 for an unknown match → `BallHistoryService.after()` yields batches of
+  1,000 (`seq > last ORDER BY seq LIMIT 1000`) → the controller writes `{"balls":[` + stored strings + `]}`
+  directly to the response, waiting on `drain` for slow clients.
+- `POST /api/matches/:id/simulate` → `@Roles('admin')` → `SimulateDto` (`action`: `ball` default or
+  `new-run`) → `bowlNext()` → `{ ball }`, or `startNewRun()` → `{ run }`.
+- Tests: `test/simulator.e2e-spec.ts`, `matches`, `balls`, `simulate` contract tests.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
