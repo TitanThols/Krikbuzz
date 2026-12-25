@@ -30,11 +30,19 @@ export function reconnectDelay(attempt: number, random: () => number = Math.rand
   return Math.round(exp / 2 + random() * (exp / 2))
 }
 
+/** A non-ball message: only `type` is known here; the receiver checks the rest. */
+export interface FeedEvent {
+  type: string
+  [key: string]: unknown
+}
+
 export interface FeedConnectionOptions {
   matchId: string
   /** Replay everything after this seq on the first connect (null: live only). */
   since: number | null
   onBall: (ball: BallMessage) => void
+  /** Any other message the server pushes on the same socket (leaderboard, chat). */
+  onEvent?: (event: FeedEvent) => void
   onStatus: (status: ConnectionStatus) => void
   onError?: (message: string) => void
   /** Defaults to the real WebSocket. */
@@ -191,7 +199,11 @@ export class FeedConnection {
       this.options.onError?.(msg.message ?? 'The live feed refused the connection')
       return
     }
-    if (msg.type !== 'ball' || typeof msg.seq !== 'number') return
+    if (msg.type !== 'ball') {
+      if (typeof msg.type === 'string') this.options.onEvent?.(msg as FeedEvent)
+      return
+    }
+    if (typeof msg.seq !== 'number') return
     if (this.lastSeq !== null && msg.seq <= this.lastSeq) return // duplicate: ignore
     this.lastSeq = msg.seq
     this.options.onBall(msg as BallMessage)

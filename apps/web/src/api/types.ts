@@ -99,3 +99,49 @@ export interface MatchSnapshot {
   result: MatchResult | null
   state: { config: { maxOvers: number }; innings: InningsState[] }
 }
+
+// Fans, predictions and the leaderboard (apps/api/src/auth, src/predictions).
+
+export interface PublicUser {
+  id: string
+  email: string
+  name: string
+  role: 'fan' | 'admin'
+}
+
+export interface AuthResponse {
+  token: string
+  user: PublicUser
+}
+
+export const PREDICTION_BUCKETS = ['0-5', '6-10', '11+'] as const
+export type PredictionBucket = (typeof PREDICTION_BUCKETS)[number]
+
+export interface Prediction {
+  id: string
+  matchId: string
+  run: number
+  innings: number
+  /** Zero-based, like ball messages. Shown to fans as over + 1. */
+  over: number
+  bucket: PredictionBucket
+  status: 'pending' | 'scored' | 'void'
+  points: number | null
+  overRuns: number | null
+}
+
+export interface LeaderboardEntry {
+  rank: number
+  userId: string
+  name: string
+  points: number
+  predictions: number
+  correct: number
+}
+
+export interface LeaderboardMessage {
+  type: 'leaderboard'
+  matchId: string
+  afterSeq: number
+  leaderboard: LeaderboardEntry[]
+}

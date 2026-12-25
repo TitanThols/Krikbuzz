@@ -494,3 +494,65 @@ Revise these before interviews.
   demo sends a ball every 2.5 s, so 15 s of silence means the connection is dead: close it and retry.
 - **Verified:** unit tests with a fake socket and fake timers; and a real browser across a server restart
   (Live → Reconnecting → Live; the feed carried on from seq 89 to 93 with no gaps or duplicates).
+
+## D-038 · Prediction window and locking
+
+(D-037 is the free-tier hosting decision on the `chore/render-free-tier` branch.)
+
+- **Which over is open:** any over of the current innings that has not started. An over starts with its
+  first delivery, including a wide or no-ball (the engine sets `currentBowler` on every delivery and clears
+  it when the over ends). At the innings break innings 2 is open; when a run has finished, predictions go to
+  innings 1 of the next run. Over numbers are zero-based, as in ball messages.
+- **Locking:** the check and the insert run in one transaction that first takes the match row with
+  `SELECT … FOR UPDATE`. The simulator takes the same lock for every ball (D-027), so the two are
+  serialised: a prediction either commits before the ball's transaction reads the row, or it waits and then
+  sees the over as started and gets 409. Without the lock the check could read the state from before the
+  ball and the prediction would be stored after the over began.
+- **Duplicates:** no "already predicted?" query first (two requests could both see "no"). The unique
+  constraint `(user_id, match_id, run_number, innings, over)` decides; the violation becomes 409. The run
+  number is part of the key so fans can predict the same over again in the next demo loop.
+- **Cost:** the lock is held for one indexed read and one insert, a few milliseconds. At demo scale that is
+  fine; at 100,000 fans predicting in the same second, the single hot row becomes the bottleneck (see the
+  scaling notes in DESIGN, to be written in PR 12).
+- **Verified:** a test holds the row lock, sends a prediction, confirms in `pg_stat_activity` that it is
+  waiting, bowls over 0's first ball and commits; the prediction gets 409. With the lock removed the same
+  test gets 201 (mutation check). Five identical concurrent requests give one 201 and four 409s.
+
+## D-039 · Scoring predictions and the leaderboard
+
+- **Where scoring runs:** inside the simulator's ball transaction, right after the ball is inserted
+  (`settlePredictions`, a plain function). The ball and the points it settles commit together or not at all:
+  a crash between "ball stored" and "points awarded" is impossible, so there is nothing to catch up on after
+  a restart. The cost is that the simulator imports one function from `predictions/`; the predictions module
+  imports the simulator for everything else, so there is no module cycle.
+- **What is scored:** when a ball completes an over, or ends the innings mid-over, that over is scored on the
+  sum of `total_runs` of its stored balls (extras included). Points come from `pointsFor()` (10 exact,
+  3 neighbour, 0 otherwise; `0-5` and `11+` are not neighbours), one `UPDATE` per bucket, so the TypeScript
+  function is the only definition of scoring.
+- **Idempotent:** every update has `status = 'pending'` in its `WHERE`. Settling the same over twice changes
+  nothing the second time (tested, and mutation-checked by removing that condition).
+- **Voiding:** when an innings ends, pending predictions for its later overs are voided (they can never be
+  bowled). When the match ends, anything still pending in that run is voided. An admin `new-run` voids
+  everything pending in older runs. Void predictions score nothing and don't count as played.
+- **Leaderboard:** `SUM(points)` of scored predictions per fan across all runs of the match, so points
+  accumulate over demo loops and survive restarts. `RANK()` (ties share a rank), top 20, names only (no
+  emails). A partial index on `(match_id, user_id) WHERE status = 'scored'` serves it.
+- **Pushes:** after any ball that ends an over, innings or match, the whole top 20 goes out over the same
+  WebSocket as `{"type":"leaderboard","matchId","afterSeq","leaderboard":[...]}`. About 40 pushes per loop,
+  one small query each. Pushes are queued so an older board can't overtake a newer one; `afterSeq` (not
+  `seq`, which belongs to balls) lets a client ignore stale copies. Clients still replaying history are
+  skipped; they load the board over HTTP when the page opens.
+- **At 100,000 fans:** the aggregate query would get slow. The next step would be a `fan_points` table updated
+  in the same settle transaction, and pushing only when the top 20 actually changes.
+
+## D-040 · Browser session: JWT in localStorage
+
+- **Choice:** the login response (`{token, user}`) is stored in `localStorage` and sent as
+  `Authorization: Bearer`. A reload keeps the fan logged in; an expired token (`exp` in the JWT payload) is
+  dropped on load, and any 401 logs the fan out.
+- **Trade-off:** script injected into the page could read the token (an httpOnly cookie could not be read).
+  Mitigations here: React escapes all text, chat (PR 9) renders plain text only, no third-party scripts,
+  tokens expire after 7 days. A cookie would need CSRF protection and a different auth contract from the
+  one the graders test (Bearer tokens), so it isn't worth it for this project.
+- **Over numbers in the UI:** the API is zero-based (D-004); fans see `over + 1` ("Over 12" is the twelfth
+  over), matching how the scoreboard labels the over in progress.

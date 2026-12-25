@@ -5,6 +5,7 @@ import type { EnvironmentVariables } from '../config/env.validation.js';
 import { Ball } from '../matches/ball.entity.js';
 import { buildBallMessage, type BallMessage } from '../matches/ball-message.js';
 import { Match } from '../matches/match.entity.js';
+import { settlePredictions, voidUnfinishedRuns } from '../predictions/settle-predictions.js';
 import { applyBall } from '../scoring/index.js';
 import { BallEvents } from './ball-events.js';
 import { type DemoScript, generateDemoMatch, initialState, seedForRun } from './demo-script.js';
@@ -99,6 +100,7 @@ export class SimulatorService implements OnApplicationBootstrap, OnModuleDestroy
           nextDelivery: 0,
           state: initialState(this.script(seed)),
         });
+        await voidUnfinishedRuns(manager, DEMO_MATCH_ID, run);
         this.logger.log(`Demo run ${run} started by admin (seed ${seed})`);
         return { run };
       }),
@@ -138,6 +140,8 @@ export class SimulatorService implements OnApplicationBootstrap, OnModuleDestroy
         isWicket: message.wicket !== null,
         message: serialized,
       });
+      // Same transaction as the ball: an over's points exist exactly when its last ball does.
+      await settlePredictions(manager, message);
       await manager.update(Match, { id: DEMO_MATCH_ID }, {
         runNumber: run,
         seed,

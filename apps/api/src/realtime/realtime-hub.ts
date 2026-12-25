@@ -120,6 +120,20 @@ export class RealtimeHub implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Terminates clients that missed the last ping, then pings everyone else. */
+  /**
+   * Sends a non-ball message (leaderboard, chat) to everyone watching a match.
+   * Clients still replaying history are skipped: they load the same data over
+   * HTTP when the page opens, and the next broadcast reaches them anyway.
+   * Returns how many clients it was sent to.
+   */
+  broadcast(matchId: string, data: string): number {
+    let sent = 0;
+    for (const client of this.byMatch.get(matchId) ?? []) {
+      if (!client.catchingUp && this.send(client, data)) sent += 1;
+    }
+    return sent;
+  }
+
   checkHeartbeats(): void {
     for (const watchers of this.byMatch.values()) {
       for (const client of watchers) {

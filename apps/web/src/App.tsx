@@ -1,14 +1,26 @@
 import { ConnectionBadge } from './components/ConnectionBadge.tsx'
 import { Feed } from './components/Feed.tsx'
+import { Leaderboard } from './components/Leaderboard.tsx'
+import { PredictionPanel } from './components/PredictionPanel.tsx'
 import { Scoreboard } from './components/Scoreboard.tsx'
 import { announcement, currentOver } from './feed/feed-state.ts'
+import { useSession } from './auth/useSession.ts'
 import { useMatch } from './match/useMatch.ts'
+import { targetOver } from './predictions/target-over.ts'
+import { useLeaderboard } from './predictions/useLeaderboard.ts'
+import { usePredictions } from './predictions/usePredictions.ts'
 
 const MATCH_ID = 'demo'
 
 function App() {
   const match = useMatch(MATCH_ID)
   const { snapshotState, view, balls } = match
+  const { session, setSession, logOut } = useSession()
+  const board = useLeaderboard(MATCH_ID, match.leaderboard)
+  const predictions = usePredictions(MATCH_ID, session, logOut, match.leaderboard?.afterSeq ?? 0)
+  const snapshot = snapshotState.status === 'ready' ? snapshotState.snapshot : null
+  const latest = balls.length > 0 ? balls[balls.length - 1] : null
+  const target = targetOver(latest, snapshot)
 
   // Screen readers hear wickets and over endings only (aria-live below): the
   // newest such ball that arrived live, not one replayed on page load.
@@ -29,7 +41,18 @@ function App() {
         <h1 className="brand">
           Krikbuzz <span>Live</span>
         </h1>
-        <ConnectionBadge status={match.status} />
+        <div className="header-end">
+          {session && (
+            <p className="whoami">
+              <span className="sr-only">Logged in as </span>
+              {session.user.name}
+              <button type="button" className="link-button" onClick={logOut}>
+                Log out
+              </button>
+            </p>
+          )}
+          <ConnectionBadge status={match.status} />
+        </div>
       </header>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
@@ -50,8 +73,22 @@ function App() {
         )}
         {view && (
           <>
-            <Scoreboard view={view} thisOver={currentOver(balls)} />
-            <Feed balls={balls} status={match.status} error={match.feedError} />
+            <div className="column">
+              <Scoreboard view={view} thisOver={currentOver(balls)} />
+              <PredictionPanel
+                session={session}
+                onSession={setSession}
+                target={target}
+                run={latest?.run ?? snapshot?.run ?? 1}
+                mine={predictions.mine}
+                submit={predictions.submit}
+                onPredict={predictions.predict}
+              />
+              <Leaderboard state={board.state} currentUserId={session?.user.id ?? null} onRetry={board.retry} />
+            </div>
+            <div className="column">
+              <Feed balls={balls} status={match.status} error={match.feedError} />
+            </div>
           </>
         )}
       </main>

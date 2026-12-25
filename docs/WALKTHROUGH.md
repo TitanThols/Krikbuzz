@@ -139,6 +139,34 @@ Updated as each part lands.
 - `scripts/load-test.ts`: N built-in `WebSocket` clients → missing / duplicates / ordering errors /
   latency p50, p95, max / spread. `npm run load-test -- --url <base url> --clients 50 --duration 60`.
 
+## Predictions and leaderboard (`src/predictions/`)
+
+- `POST /api/matches/:id/predictions` → `PredictionsController.create` (no `@Public()`: the global
+  `JwtAuthGuard` answers 401 without a token). `CreatePredictionDto` validates `innings` 1–2, `over` 0–19
+  (zero-based, like ball messages), `bucket` one of `0-5`, `6-10`, `11+` → 400 otherwise.
+- `PredictionsService.create`, one transaction:
+  1. `findOne(Match, { lock: pessimistic_write })` = `SELECT … FOR UPDATE` on the match row, the lock the
+     simulator takes for every ball (D-038). 404 if the match doesn't exist.
+  2. `checkPrediction(state, run, innings, over)` (`prediction-window.ts`, pure): only overs of the current
+     innings that haven't started; an over starts at its first delivery (`currentBowler` is set). After a
+     finished run it targets innings 1 of run + 1. Closed → 409 with the reason.
+  3. Insert. A unique violation on `predictions_user_over_key` → 409 "already predicted".
+- Scoring: `settlePredictions(manager, ball)` (`settle-predictions.ts`) is called by
+  `SimulatorService.advance()` inside the ball's transaction, after the ball insert (D-039).
+  - Over complete, or innings ended mid-over → `SUM(total_runs)` of that over's balls (extras included),
+    then one `UPDATE … WHERE status = 'pending'` per bucket with `pointsFor(bucket, runs)` (`buckets.ts`:
+    10 / 3 / 0; `0-5` and `11+` are not neighbours). The `pending` condition makes it idempotent.
+  - Innings complete → void pending predictions for its later overs; match complete → void the rest of the
+    run; admin `new-run` → `voidUnfinishedRuns()`.
+- `LeaderboardService`: `top(matchId)` sums scored points per fan across all runs with `RANK()` (ties share a
+  rank), top 20, names only. It subscribes to `BallEvents`; after a ball that ends an over/innings/match it
+  queues a push: `RealtimeHub.broadcast()` sends `{"type":"leaderboard","afterSeq",...}` to live watchers.
+  `GET /api/matches/:id/leaderboard` is public.
+- Tests: `buckets.spec.ts`, `prediction-window.spec.ts` (unit); `predictions.e2e-spec.ts` (contract: 401,
+  400s, 201, 409s, 404); `predictions-locking.e2e-spec.ts` (holds the row lock mid-request; concurrent
+  duplicates; racing real balls); `settle-predictions.e2e-spec.ts` (points, idempotency, mid-over innings
+  end, voiding, a whole run); `leaderboard.e2e-spec.ts` (ranking, ties, accumulation, the WS push).
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
@@ -179,6 +207,20 @@ Updated as each part lands.
 - Tests (Vitest, `npm test -w @krikbuzz/web`): `score-view.test.ts`, `feed-state.test.ts`,
   `connection.test.ts` (fake socket + fake timers: since on reconnect, backoff, 1008, offline/online,
   stall, stop).
+
+## Web app: log in, predict, leaderboard (`apps/web/src/`)
+
+- `auth/useSession.ts`: the `{token, user}` from signup/login, kept in `localStorage` (`auth/session.ts`
+  drops it when the JWT's `exp` has passed). `components/AuthForm.tsx` logs in or signs up in place.
+- `predictions/target-over.ts` `targetOver(latestBall, snapshot)`: the next over (mirrors the server's
+  window; the server still decides). Null during an innings' last over.
+- `components/PredictionPanel.tsx`: the log-in form when logged out; otherwise three bucket buttons for the
+  target over, "your pick" once made, the server's 409 message on error, and the last five picks with
+  results. `predictions/usePredictions.ts` reloads them whenever a leaderboard push arrives (points changed).
+- `FeedConnection` passes non-ball messages to `onEvent`; `useMatch` keeps the newest `leaderboard` push
+  (by `afterSeq`). `predictions/useLeaderboard.ts` loads `GET …/leaderboard` once, then shows pushes.
+  `components/Leaderboard.tsx` is a table (caption for screen readers, your row highlighted).
+- Tests: `session.test.ts`, `target-over.test.ts`, `connection.test.ts` (onEvent).
 
 ## Local database
 

@@ -47,6 +47,20 @@ describe('RealtimeHub broadcasting', () => {
     expect(b.sent[0]).toBe(ball.message);
   });
 
+  it('broadcasts other messages to live watchers of that match only, without touching seq tracking', () => {
+    const a = new FakeSocket();
+    const other = new FakeSocket();
+    void hub.connect(a.asWebSocket(), 'demo', null);
+    void hub.connect(other.asWebSocket(), 'another', null);
+    events.publish(ballMessage(1));
+
+    expect(hub.broadcast('demo', '{"type":"leaderboard"}')).toBe(1);
+    events.publish(ballMessage(2));
+
+    expect(a.sent).toEqual([ballMessage(1).message, '{"type":"leaderboard"}', ballMessage(2).message]);
+    expect(other.sent).toEqual([]);
+  });
+
   it('never sends a seq twice or goes backwards', () => {
     const a = new FakeSocket();
     void hub.connect(a.asWebSocket(), 'demo', null);
