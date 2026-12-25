@@ -320,3 +320,51 @@ Revise these before interviews.
 - **Lesson worth repeating in interviews:** four first-run failures were all bugs in the *tests*, not the
   engine. The engine's validation (consecutive overs, "not at the crease") correctly rejected impossible
   sequences that the test helpers had produced. Strict input validation pays for itself.
+
+## D-028 · Demo simulator implementation
+
+- **Script from a seed:** `generateDemoMatch(seed)` produces the whole match up front as a list of
+  deliveries, using a seeded PRNG (mulberry32), so it's identical every time. Fictional teams
+  (Mangrove Monsoons, Deccan Sandpipers) and players. A seeded toss decides who bats first.
+- **Checkpoint in the `matches` row:** run number, seed, next delivery index, last seq and the scorecard
+  state (jsonb). Updated in the same transaction as each `balls` insert, so the two can never disagree.
+  After a restart the simulator regenerates the script from the seed and carries on from
+  `next_delivery`. (Storing the state as well as the index also gives the web app its snapshot.)
+- **Every tick bowls a ball,** including the first ball of innings 2 and the first ball of a new run. The
+  innings break and the loop restart therefore never leave a gap longer than one tick (2.5 s).
+- **Concurrency, three layers:** (1) an in-process queue (`serialize`) so a tick and an admin call never
+  overlap; (2) `SELECT … FOR UPDATE` on the match row, so writers in different processes take turns;
+  (3) the `(match_id, seq)` primary key as the final safety net.
+- **Leader election:** `pg_try_advisory_lock` on a dedicated connection. Each tick first pings that
+  connection; if it died, Postgres has already released the lock, so the instance steps down and
+  re-competes. Shutdown unlocks explicitly so a new instance takes over within about a second.
+- **Publish after commit:** `BallEvents.publish()` runs after `dataSource.transaction()` resolves. A test
+  counts committed transactions at publish time; a planted bug (publishing inside the transaction) fails it.
+  (A first version of that test only checked that another connection could see the row; that version
+  passed even with the bug, because the COMMIT usually wins the race, so it was replaced.)
+- **Commit order = seq order:** seq is assigned while holding the row lock, so ball n+1 can't commit
+  before ball n. That's why batched replay reads can never skip a ball.
+- **Config:** `SIMULATOR_ENABLED` (`"true"`/`"false"`, a string because implicit conversion turns the
+  string `"false"` into `true`) and `SIMULATOR_TICK_MS` (50–2900, default 2500). Contract tests disable
+  the simulator and bowl balls by hand.
+
+## D-029 · Match and ball endpoints
+
+- **`GET /api/matches` returns a bare JSON array.** The contract says "a list of matches including id
+  `demo`" and, unlike `/balls`, gives no wrapper object. **Risk:** if the graders expect
+  `{ "matches": [...] }` this fails. It's a one-line change, so confirm with the graders if possible.
+- **Status:** the demo is always `status: "live"`; `phase` says whether the current run is in progress,
+  at the innings break, or complete.
+- **Ball storage:** the ball message is stored as **text**, exactly as broadcast. Replay sends those
+  bytes unchanged (no parse/re-serialise, and live and replayed messages are byte-identical). A few
+  fields are also real columns (`innings`, `over`, `total_runs`, `is_wicket`) for predictions and
+  Ask-the-match queries.
+- **`(match_id, seq)` is the primary key,** which is the required unique constraint (a primary key is
+  unique and not null). It also serves the replay range scan, so no extra index is needed.
+- **`since` on HTTP:** missing → 0 (everything, as the contract says); not a non-negative integer, or
+  larger than a Postgres integer → 400; unknown match → 404. (WebSocket rules are different: D-007.)
+- **Streaming:** the response is written batch by batch (1,000 rows, keyset pagination) with
+  backpressure. Memory stays flat however long the history gets.
+- **Simulate:** implemented as D-008. `{}` or `{"action":"ball"}` → `200 { ball }`;
+  `{"action":"new-run"}` → `200 { run }`. Unknown action → 400; any match except `demo` → 404.
+  Voiding predictions on a new run arrives with predictions in PR 8.

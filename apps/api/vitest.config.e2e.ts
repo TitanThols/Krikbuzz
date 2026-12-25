@@ -18,6 +18,9 @@ export default defineConfig({
       DATABASE_URL: TEST_DATABASE_URL,
       // Throwaway value for tests only.
       JWT_SECRET: 'test-only-jwt-secret-0123456789abcdef',
+      // Tests bowl balls by hand; a test that needs ticking calls start().
+      SIMULATOR_ENABLED: 'false',
+      SIMULATOR_TICK_MS: '100',
     },
     // Test files share one database, so run them one at a time.
     fileParallelism: false,

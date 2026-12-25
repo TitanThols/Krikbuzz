@@ -37,6 +37,20 @@ export class EnvironmentVariables {
   @MinLength(32, { message: 'JWT_SECRET must be at least 32 characters' })
   @IsNotIn([PLACEHOLDER_JWT_SECRET], { message: 'JWT_SECRET is still the .env.example placeholder' })
   JWT_SECRET!: string;
+
+  /**
+   * Run the demo simulator in this process ("false" in contract tests, which
+   * bowl balls by hand). A string, not a boolean: implicit conversion would turn
+   * the string "false" into true.
+   */
+  @IsIn(['true', 'false'])
+  SIMULATOR_ENABLED: 'true' | 'false' = 'true';
+
+  /** Milliseconds between demo balls. The contract needs at least one ball every 3 s. */
+  @IsInt()
+  @Min(50)
+  @Max(2900)
+  SIMULATOR_TICK_MS: number = 2500;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {

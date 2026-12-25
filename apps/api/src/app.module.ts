@@ -5,6 +5,8 @@ import { AuthModule } from './auth/auth.module.js';
 import { type EnvironmentVariables, validateEnv } from './config/env.validation.js';
 import { buildDataSourceOptions } from './database/data-source-options.js';
 import { HealthModule } from './health/health.module.js';
+import { MatchesModule } from './matches/matches.module.js';
+import { SimulatorModule } from './simulator/simulator.module.js';
 
 /**
  * Root module. Feature modules (auth, matches, realtime, ...) are added to
@@ -27,6 +29,8 @@ import { HealthModule } from './health/health.module.js';
     }),
     HealthModule,
     AuthModule,
+    SimulatorModule,
+    MatchesModule,
   ],
 })
 export class AppModule {}

@@ -4,10 +4,11 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 3: scoring engine (branch `feat/scoring-engine`)
-- **Current step:** PR 3 complete. Pushed `feat/scoring-engine`, waiting for the PR to be opened and merged.
-- **On schedule?** Yes, for 23 Dec (PRs 1–3 done). PR 1 and PR 2 merged on 23 Dec (PR 1's commits are dated 22 Dec at the
-  graders' request). PR 3 on 23 Dec evening puts us back on the original plan.
+- **Current PR:** PR 4: simulator and match APIs (branch `feat/simulator-match-api`)
+- **Current step:** PR 4 complete; PRs 5 and 6 are being built on top of it.
+- **On schedule?** **No, one day behind.** PRs 4–6 were planned for 24 Dec; the work was done on 25 Dec.
+  The 25 Dec PRs (7–9) move to the rest of 25 Dec and 26 Dec. If we fall further behind, cut PR 11
+  (PWA/voice) first.
 
 ## Revised plan
 
@@ -44,6 +45,16 @@ Never cut tests for realtime, predictions or auth.
 1. ~~`feat(scoring): implement pure scoring engine`~~ done
 2. ~~`test(scoring): cover cricket scoring edge cases`~~ done
 
+## Completed in PR 4
+
+- `feat(simulator): add deterministic demo match generator` (seeded PRNG, 8 seeds, fictional teams)
+- `feat(db): add matches and balls schema` (PK `(match_id, seq)`, ball message stored as text)
+- `feat(simulator): implement demo match engine` (advisory-lock leader, 2.5 s chained ticks, one
+  transaction per ball, publish after commit, restart recovery, endless loop)
+- `feat(matches): add match listing endpoint` (`GET /api/matches`, `GET /api/matches/:id` snapshot)
+- `feat(matches): add ball history endpoint` (`GET /api/matches/:id/balls?since=`, streamed in batches)
+- `feat(matches): add admin simulate endpoint` (`POST /api/matches/:id/simulate`, D-008)
+
 ## Next planned steps
 
 24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
@@ -53,11 +64,14 @@ Never cut tests for realtime, predictions or auth.
 - Render plan and pricing: verify before PR 6 (free web services sleep; free Postgres expires).
 - OpenAI pricing and rate limits: verify before PR 10.
 - How long the live link must stay up after 26 Dec.
+- `GET /api/matches` returns a bare array (D-029). Confirm with the graders whether they expect
+  `{ "matches": [...] }`.
 
 ## Testing status
 
-- API unit: 79 tests (health, env validation, admin seed parsing, scoring engine: 22 core + 35 edge cases + boundaries).
-- API contract: 53 tests (health, signup incl. concurrent duplicates, login, guards: 401/403 matrix, /me, admin seed).
+- API unit: 95 tests (health, env validation, admin seed parsing, scoring engine, demo generator).
+- API integration/contract: 82 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
+  publish-after-commit and restart recovery, matches, balls, simulate).
 - CI green on PR 1 and on `main`.
 
 ## Deployment status
