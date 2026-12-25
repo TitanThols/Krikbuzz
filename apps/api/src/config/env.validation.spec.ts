@@ -12,6 +12,21 @@ describe('validateEnv', () => {
     expect(env.NODE_ENV).toBe('development');
   });
 
+  it('enables the simulator with a 2.5 s tick by default', () => {
+    const env = validateEnv(valid);
+    expect(env.SIMULATOR_ENABLED).toBe('true');
+    expect(env.SIMULATOR_TICK_MS).toBe(2500);
+  });
+
+  it('keeps SIMULATOR_ENABLED="false" as false and rejects other values', () => {
+    expect(validateEnv({ ...valid, SIMULATOR_ENABLED: 'false' }).SIMULATOR_ENABLED).toBe('false');
+    expect(() => validateEnv({ ...valid, SIMULATOR_ENABLED: 'yes' })).toThrow(/SIMULATOR_ENABLED/);
+  });
+
+  it('rejects a tick slower than the 3 s contract', () => {
+    expect(() => validateEnv({ ...valid, SIMULATOR_TICK_MS: '3000' })).toThrow(/SIMULATOR_TICK_MS/);
+  });
+
   it('converts PORT from string to number', () => {
     expect(validateEnv({ ...valid, PORT: '8080' }).PORT).toBe(8080);
   });
