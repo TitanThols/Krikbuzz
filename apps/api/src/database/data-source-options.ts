@@ -1,6 +1,9 @@
 import type { DataSourceOptions } from 'typeorm';
+import { Ball } from '../matches/ball.entity.js';
+import { Match } from '../matches/match.entity.js';
 import { User } from '../users/user.entity.js';
 import { CreateUsers1798032141832 } from './migrations/1798032141832-CreateUsers.js';
+import { CreateMatchesAndBalls1798179240000 } from './migrations/1798179240000-CreateMatchesAndBalls.js';
 
 /**
  * One definition of the database connection, shared by the Nest app, the
@@ -14,8 +17,8 @@ export function buildDataSourceOptions(url: string): DataSourceOptions {
   return {
     type: 'postgres',
     url,
-    entities: [User],
-    migrations: [CreateUsers1798032141832],
+    entities: [User, Match, Ball],
+    migrations: [CreateUsers1798032141832, CreateMatchesAndBalls1798179240000],
     // UUID defaults use the built-in gen_random_uuid() (Postgres 13+).
     uuidExtension: 'pgcrypto',
     // Never let TypeORM alter the schema on its own: every change is a reviewed migration.
