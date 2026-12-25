@@ -1,26 +1,29 @@
-# Render Blueprint: one always-on web service + one managed Postgres (D-033).
-# Spec: https://render.com/docs/blueprint-spec
-# Cost (render.com/pricing, checked 25 Dec 2026): web 0.5c-512mb $7/month +
-# Postgres 0.1c-256mb $6/month + storage. The free plans don't fit: free web
-# services spin down after 15 min idle, free Postgres expires after 30 days.
+# Render Blueprint: one web service + one Postgres, both on Render's FREE plans
+# (owner's decision, 25 Dec 2026, D-037). Spec: https://render.com/docs/blueprint-spec
+#
+# Known limits of the free plans (render.com/docs/free):
+# - The web service spins down after 15 minutes without inbound traffic and takes
+#   about a minute to wake. While it sleeps, no balls are bowled; on waking, the
+#   simulator continues from the last stored ball and seq keeps counting.
+# - The free database is deleted 30 days after creation (14-day grace period).
+# - No pre-deploy command, so migrations and the admin seed run at start-up.
+# The paid setup (web 0.5c-512mb + Postgres 0.1c-256mb, about $13/month) is
+# recorded in D-033: change the two `plan` lines and restore preDeployCommand.
 
 services:
   - type: web
     name: krikbuzz-live
     runtime: node
-    plan: 0.5c-512mb # never sleeps; the demo match must run 24/7
+    plan: free
     region: singapore # closest Render region to India; must match the database
-    # Exactly one instance: the simulator's advisory lock would idle a second one,
-    # and the WebSocket hub is in-process (Redis fan-out is optional feature G1).
     numInstances: 1
     # NODE_ENV=production would make plain `npm ci` skip devDependencies, but
     # the builds need them (Nest CLI, TypeScript, Vite).
     buildCommand: npm ci --include=dev && npm run build
-    # Runs once per deploy, before the new version starts: schema first, then
-    # the (idempotent) admin upsert. A failure here aborts the deploy and the
-    # old version keeps running.
-    preDeployCommand: npm run migration:run -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api
-    startCommand: node apps/api/dist/main.js
+    # Free plans have no preDeployCommand: apply pending migrations and upsert
+    # the admin on every start (both are idempotent), then start the server.
+    # If either step fails, the server doesn't start and Render shows the error.
+    startCommand: npm run migration:run -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api && node apps/api/dist/main.js
     # Liveness only (D-017): returns {"status":"ok"} without touching the database.
     healthCheckPath: /api/health
     # Deploy a commit to main only after its GitHub checks (CI) pass.
@@ -47,7 +50,7 @@ databases:
   - name: krikbuzz-db
     databaseName: krikbuzz
     user: krikbuzz
-    plan: 0.1c-256mb
+    plan: free # 1 GB; at ~15 MB of balls per day that lasts well past 30 days
     region: singapore
     postgresMajorVersion: "17" # same major version as local Docker and CI
     ipAllowList: [] # internal connections only: no access from the internet

@@ -78,7 +78,8 @@ Never cut tests for realtime, predictions or auth.
 
 ## Open questions
 
-- Owner approval of about $13–14/month on Render, then the deploy itself (`docs/DEPLOY.md`).
+- Free Render plans chosen (D-037): the live link sleeps after 15 minutes idle and the database expires
+  after 30 days. Ask the graders whether a sleeping link is acceptable.
 - OpenAI pricing and rate limits: verify before PR 10.
 - How long the live link must stay up after 26 Dec.
 - `GET /api/matches` returns a bare array (D-029). Confirm with the graders whether they expect
@@ -96,5 +97,4 @@ Never cut tests for realtime, predictions or auth.
 
 ## Deployment status
 
-- Not deployed yet. `render.yaml` is ready: web `0.5c-512mb` ($7/month) + Postgres `0.1c-256mb`
-  ($6/month), Singapore. Steps in `docs/DEPLOY.md`. Needs the owner's Render account and approval.
+- Not deployed yet. `render.yaml` uses Render's free plans (D-037), Singapore. Steps in `docs/DEPLOY.md`.

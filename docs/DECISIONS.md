@@ -420,6 +420,9 @@ Revise these before interviews.
 
 ## D-033 · Production deployment on Render
 
+> **Superseded in part by D-037:** the owner chose Render's free plans. Everything below still applies
+> except the two paid plans and the pre-deploy command.
+
 - **Blueprint (`render.yaml`)** instead of clicking through the dashboard: the setup is reviewed in a
   PR like code and can be recreated exactly.
 - **Plans (render.com/pricing and the Blueprint spec, checked 25 Dec 2026):** web `0.5c-512mb` ($7/month)
@@ -453,3 +456,24 @@ Revise these before interviews.
   got SIGTERM, then took over; 14 balls, no missing or duplicate seqs, longest gap 2.5 s.
 - **Not done yet:** the actual deploy (needs the owner's Render account and approval) and the live-link
   load test.
+
+## D-037 · Free Render plans (owner's decision)
+
+- **Decision (25 Dec):** the owner chose Render's free web service and free Postgres over the paid
+  setup in D-033 (about $13/month).
+- **What we give up**, all of it against the brief's hosting requirements:
+  - **Sleep:** the service sleeps after 15 minutes with no inbound traffic and takes about a minute to wake.
+    While asleep the demo is not live and no balls are bowled. A grader who arrives while it sleeps waits
+    about a minute for the first response, and early requests may time out.
+  - **Database expiry:** the free database is deleted 30 days after creation (14-day grace period), with no
+    backups. 1 GB is plenty: about 15 MB of balls per day.
+  - **No pre-deploy step:** the start command runs `migration:run`, then `seed:admin`, then the server, on
+    every boot (including every wake-up). Both steps are idempotent; tested on a fresh database and on a
+    restart ("No migrations are pending", admin updated not duplicated). About 3 s extra per start. If a
+    migration fails, the server doesn't start, which is the safe failure.
+- **What still holds:** after a wake-up the simulator continues from the last stored ball, and seq keeps
+  counting (D-010); reconnecting browsers replay what they missed (D-030).
+- **Going back to paid:** change both `plan` lines in `render.yaml` (`0.5c-512mb`, `0.1c-256mb`) and
+  restore `preDeployCommand` (see D-033). No code changes.
+- **Interview answer:** "The free tier sleeps, which breaks always-live; I documented it and the paid
+  config is a two-line change."
