@@ -5,6 +5,7 @@ import { AuthModule } from './auth/auth.module.js';
 import { type EnvironmentVariables, validateEnv } from './config/env.validation.js';
 import { buildDataSourceOptions } from './database/data-source-options.js';
 import { HealthModule } from './health/health.module.js';
+import { MatchesModule } from './matches/matches.module.js';
 import { SimulatorModule } from './simulator/simulator.module.js';
 
 /**
@@ -29,6 +30,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     HealthModule,
     AuthModule,
     SimulatorModule,
+    MatchesModule,
   ],
 })
 export class AppModule {}
