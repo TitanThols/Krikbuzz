@@ -116,6 +116,29 @@ Updated as each part lands.
   `new-run`) → `bowlNext()` → `{ ball }`, or `startNewRun()` → `{ run }`.
 - Tests: `test/simulator.e2e-spec.ts`, `matches`, `balls`, `simulate` contract tests.
 
+## Realtime feed (`src/realtime/`)
+
+- `app.setup.ts` installs `WsAdapter` from `@nestjs/platform-ws` (native `ws`, same port as HTTP;
+  `maxPayload` 4 KB; graceful shutdown closes sockets with 1001 on deploy).
+- `feed.gateway.ts` `FeedGateway.handleConnection(socket, request)`:
+  `parseConnectionParams(request.url)` (`connection-params.ts`, D-007) → bad input: `{"type":"error"}` +
+  close 1008 → `MatchesService.lastSeq()` (unknown match: 1008) → clamp `since` to the latest seq →
+  `RealtimeHub.connect()`.
+- `realtime-hub.ts` `RealtimeHub`:
+  - `onModuleInit` subscribes to `BallEvents` and starts the 30 s heartbeat (`checkHeartbeats()`: a client
+    that didn't answer the last ping is terminated, the rest are pinged).
+  - `connect(socket, matchId, since)`: registers the client **before** reading history, in
+    `catchingUp` mode → `BallHistoryService.after()` batches → `deliver()` each → `waitForDrain()`
+    between batches → drain `client.buffer` → `catchingUp = false` (no `await` between the last two).
+  - `onBall(ball)`: catching-up clients → `buffer.push`; live clients → `deliver()`.
+  - `deliver()`: skips `seq <= lastSentSeq` (no duplicates, never backwards) → `send()`: terminates the
+    client if `bufferedAmount` > 2 MB, otherwise sends the shared pre-serialised string.
+- Tests: `connection-params.spec.ts`, `realtime-hub.spec.ts` (broadcast, backpressure, heartbeat),
+  `realtime-hub.replay.spec.ts` (races with a gated fake history), `test/ws-gateway`, `ws-replay`,
+  `ws-replay-race` (real ball committed mid-replay), `ws-load` (50 clients) e2e specs.
+- `scripts/load-test.ts`: N built-in `WebSocket` clients → missing / duplicates / ordering errors /
+  latency p50, p95, max / spread. `npm run load-test -- --url <base url> --clients 50 --duration 60`.
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
@@ -147,7 +170,22 @@ Updated as each part lands.
 
 ### 1. How does a reconnecting fan get missed balls?
 
-_TBD in PR 5._
+- **Sequence numbers:** every ball has a per-match `seq` (1, 2, 3, …) that never resets, assigned while
+  the simulator holds the match row lock, so balls commit in seq order (`simulator.service.ts` `advance()`).
+- **The browser remembers** the last seq it received and reconnects with `/ws?matchId=demo&since=<seq>`.
+- **Replay without a race** (`realtime-hub.ts` `connect()`): the hub registers the socket in catching-up
+  mode *first*, so from that instant every new ball is buffered for it. Then it reads every stored ball
+  after `since` from Postgres (in batches of 1,000) and sends them in order. Then it sends the buffer,
+  skipping seqs it already sent, and switches the client to live, with no `await` in between, so nothing
+  can slip through.
+- **Why no gap is possible:** a ball is broadcast only after its transaction commits. A ball that the
+  query didn't see must have committed after the query started, which is after registration, so its
+  broadcast lands in the buffer.
+- **Why no duplicate:** `deliver()` drops any seq ≤ `lastSentSeq`. A ball can legitimately be both in
+  the query result and in the buffer; it is sent once.
+- **Proof:** `realtime-hub.replay.spec.ts` publishes live balls while a gated replay query is "running";
+  `test/ws-replay-race.e2e-spec.ts` commits real balls mid-replay. Removing the buffering, or the
+  duplicate check, makes these tests fail.
 
 ### 2. How do we stop the AI from inventing statistics?
 
