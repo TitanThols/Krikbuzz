@@ -145,3 +145,17 @@ export interface LeaderboardMessage {
   afterSeq: number
   leaderboard: LeaderboardEntry[]
 }
+
+// Fan chat (apps/api/src/chat).
+
+export const CHAT_MAX_LENGTH = 280
+
+export interface ChatMessage {
+  type: 'chat'
+  id: string
+  matchId: string
+  user: { id: string; name: string }
+  /** Plain text: always rendered as text, never as HTML. */
+  text: string
+  ts: number
+}

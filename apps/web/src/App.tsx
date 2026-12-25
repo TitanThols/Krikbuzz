@@ -1,3 +1,5 @@
+import { useChat } from './chat/useChat.ts'
+import { ChatPanel } from './components/ChatPanel.tsx'
 import { ConnectionBadge } from './components/ConnectionBadge.tsx'
 import { Feed } from './components/Feed.tsx'
 import { Leaderboard } from './components/Leaderboard.tsx'
@@ -18,6 +20,7 @@ function App() {
   const { session, setSession, logOut } = useSession()
   const board = useLeaderboard(MATCH_ID, match.leaderboard)
   const predictions = usePredictions(MATCH_ID, session, logOut, match.leaderboard?.afterSeq ?? 0)
+  const chat = useChat(MATCH_ID, session, logOut, match.chat)
   const snapshot = snapshotState.status === 'ready' ? snapshotState.snapshot : null
   const latest = balls.length > 0 ? balls[balls.length - 1] : null
   const target = targetOver(latest, snapshot)
@@ -87,6 +90,13 @@ function App() {
               <Leaderboard state={board.state} currentUserId={session?.user.id ?? null} onRetry={board.retry} />
             </div>
             <div className="column">
+              <ChatPanel
+                session={session}
+                messages={chat.messages}
+                historyError={chat.historyError}
+                send={chat.send}
+                onSend={chat.post}
+              />
               <Feed balls={balls} status={match.status} error={match.feedError} />
             </div>
           </>

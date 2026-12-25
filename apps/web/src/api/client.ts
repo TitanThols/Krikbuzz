@@ -1,5 +1,6 @@
 import type {
   AuthResponse,
+  ChatMessage,
   LeaderboardEntry,
   MatchSnapshot,
   Prediction,
@@ -83,3 +84,9 @@ export const submitPrediction = (
 
 export const fetchMyPredictions = (matchId: string, token: string, signal?: AbortSignal) =>
   api<{ predictions: Prediction[] }>(`${match(matchId)}/predictions/me`, { token, signal })
+
+export const fetchChat = (matchId: string, signal?: AbortSignal) =>
+  api<{ messages: ChatMessage[] }>(`${match(matchId)}/chat`, { signal })
+
+export const sendChat = (matchId: string, token: string, text: string) =>
+  api<{ message: ChatMessage }>(`${match(matchId)}/chat`, { method: 'POST', body: { text }, token })

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
-import type { BallMessage, LeaderboardMessage } from '../api/types.ts'
+import type { BallMessage, ChatMessage, LeaderboardMessage } from '../api/types.ts'
+import { addChat, isChatMessage } from '../chat/chat-state.ts'
 import { type ConnectionStatus, type FeedEvent, FeedConnection } from '../feed/connection.ts'
 import { addBall, emptyFeed } from '../feed/feed-state.ts'
 import { combine, type ScoreView } from './score-view.ts'
@@ -17,6 +18,8 @@ export function useMatch(matchId: string) {
   const [feed, dispatch] = useReducer(addBall, emptyFeed)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [feedError, setFeedError] = useState<string | null>(null)
+  /** Chat messages pushed over the socket since the page opened (history comes over HTTP). */
+  const [chat, pushChat] = useReducer(addChat, [] as ChatMessage[])
   /** The newest leaderboard pushed over the socket (D-039). */
   const [leaderboard, setLeaderboard] = useState<LeaderboardMessage | null>(null)
   /** lastSeq of the first snapshot: where the feed starts and announcements begin. */
@@ -34,6 +37,10 @@ export function useMatch(matchId: string) {
       since: Math.max(0, initialSeq - RECENT_BALLS),
       onBall: (ball: BallMessage) => dispatch(ball),
       onEvent: (event: FeedEvent) => {
+        if (isChatMessage(event)) {
+          pushChat(event)
+          return
+        }
         if (event.type !== 'leaderboard' || !Array.isArray(event.leaderboard)) return
         const next = event as unknown as LeaderboardMessage
         // Keep the newest: after a reconnect an older copy must not win.
@@ -62,6 +69,7 @@ export function useMatch(matchId: string) {
     status,
     feedError,
     leaderboard,
+    chat,
     /** Balls at or below this seq were replayed on load: don't announce them. */
     announceAfterSeq: initialSeq ?? Number.POSITIVE_INFINITY,
   }
