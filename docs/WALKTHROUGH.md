@@ -154,6 +154,32 @@ Updated as each part lands.
 - `npm run build` = `tsc -b` (type-check only, `noEmit`) then `vite build` → `apps/web/dist/`,
   which NestJS will serve in production.
 
+## Web app: scoreboard, feed, reconnection (`apps/web/src/`)
+
+- `App.tsx` → `useMatch('demo')` (`match/useMatch.ts`):
+  1. `useSnapshot()` fetches `GET /api/matches/demo` (loading / error + "Try again").
+  2. The first snapshot's `lastSeq` is saved once (`initialSeq`). The effect then starts a `FeedConnection`
+     with `since = lastSeq − 30`, so the feed opens with the last 30 balls, not the whole history (D-009).
+  3. Each ball → `addBall()` (`feed/feed-state.ts`): ignored if `seq ≤ lastSeq`, otherwise appended
+     (at most 120 kept).
+  4. `combine(snapshot, balls)` (`match/score-view.ts`): `fromSnapshot()` and then `withBall()` for every
+     newer ball. A ball from a new innings/run, or the final ball, marks the view `stale` → `reload()`
+     fetches a fresh snapshot.
+- `feed/connection.ts` `FeedConnection`: `connect()` opens `ws(s)://<host>/ws?matchId=demo&since=<lastSeq>`.
+  - `onmessage`: resets the 15 s stall timer, drops duplicates, calls `onBall`.
+  - `onclose`: on 1008, stops (bad parameters); otherwise `scheduleReconnect()` after
+    `reconnectDelay(attempt)` (0.5 s doubling to 15 s, equal jitter).
+  - `onopen` resets the attempt count. Browser `online` → reconnect at once; `offline` → status "Offline".
+- Components: `Scoreboard` (score, CRR, target/need, this over's chips, batters and bowler from the
+  ball message's `crease`), `Feed` (newest first: label, description, chip, score), `ConnectionBadge`
+  (Live / Reconnecting / Offline / Connecting, `role="status"`).
+- Accessibility already in place: `aria-live` paragraph in `App.tsx` that only speaks wickets and the
+  end of an over/innings/match (`announcement()`), never replayed balls; visible focus ring; colour is
+  never the only signal (text labels); `prefers-reduced-motion` disables animations.
+- Tests (Vitest, `npm test -w @krikbuzz/web`): `score-view.test.ts`, `feed-state.test.ts`,
+  `connection.test.ts` (fake socket + fake timers: since on reconnect, backoff, 1008, offline/online,
+  stall, stop).
+
 ## Local database
 
 - `docker-compose.yml`: one `postgres:17-alpine` service on `127.0.0.1:5433`. The healthcheck runs

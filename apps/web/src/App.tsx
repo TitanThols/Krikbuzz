@@ -1,3 +1,4 @@
+import { ConnectionBadge } from './components/ConnectionBadge.tsx'
 import { Feed } from './components/Feed.tsx'
 import { Scoreboard } from './components/Scoreboard.tsx'
 import { announcement, currentOver } from './feed/feed-state.ts'
@@ -28,6 +29,7 @@ function App() {
         <h1 className="brand">
           Krikbuzz <span>Live</span>
         </h1>
+        <ConnectionBadge status={match.status} />
       </header>
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}

@@ -453,3 +453,44 @@ Revise these before interviews.
   got SIGTERM, then took over; 14 balls, no missing or duplicate seqs, longest gap 2.5 s.
 - **Not done yet:** the actual deploy (needs the owner's Render account and approval) and the live-link
   load test.
+
+## D-034 · Visual direction: Floodlights
+
+- **Chosen by the owner (25 Dec)** from three proposals (Floodlights, Scorebook, Ticker).
+- **Look:** a night match under stadium lights. Deep navy (`#0b1426`), big monospace tabular digits for
+  the score, amber for boundaries, red for wickets, green for "live". A light theme follows the OS setting.
+- **Contrast:** every text colour is checked against its background and noted in `index.css` (all ≥ 5.9:1;
+  AA needs 4.5:1). Colour is never the only signal: chips carry text (4, 6, W, wd), and the badge has a word.
+- **System fonts only:** nothing to download, which suits a phone on a weak network and avoids
+  third-party font requests.
+- **Checked at 360px** with a real browser in device emulation (headless Chrome's normal window can't go
+  below 500px, so the first screenshot attempt was misleading). No horizontal scrolling; long names
+  shorten with "…".
+
+## D-035 · Web data flow: snapshot + recent balls + live
+
+- **Load:** the snapshot (`GET /api/matches/demo`), then connect with `since = lastSeq − 30`. The feed
+  shows recent balls immediately; the page never downloads the whole history (D-009).
+- **Live scoreboard without refetching:** each ball message now carries `crease` (striker, non-striker
+  and bowler figures after the ball). The browser never recomputes cricket statistics; the server stays the
+  only source of truth. Old stored balls without `crease` still work (the field is optional in the client).
+- **When the snapshot is refreshed:** only when a ball from a new innings or run arrives, or the match ends
+  (team order, first-innings score, result). About twice per 10-minute loop, not once per ball, which
+  matters at 100,000 fans.
+- **Announcements:** derived during render from the newest live ball that is a wicket or an end of
+  over/innings/match. Balls replayed on load are never announced.
+
+## D-036 · Browser reconnection
+
+- **Since:** every reconnect sends the last seq the browser received; duplicates (`seq ≤ lastSeq`) are
+  dropped in both `FeedConnection` and the feed reducer.
+- **Backoff:** `reconnectDelay(n) = e/2 + random·e/2` with `e = min(15 s, 0.5 s·2ⁿ)` ("equal jitter").
+  Pure exponential backoff would make every browser that lost the connection during a deploy retry at the
+  same instants. The random half spreads them out, and the fixed half stops a tight retry loop.
+- **States:** Connecting (first attempt), Live (open), Reconnecting (retrying), Offline (the browser reports
+  no network, or the server rejected the parameters with 1008, which is never retried).
+- **Online/offline events:** coming back online reconnects at once instead of waiting out the backoff.
+- **Stall watchdog:** browsers answer server pings invisibly, so a half-dead connection can look open. The
+  demo sends a ball every 2.5 s, so 15 s of silence means the connection is dead: close it and retry.
+- **Verified:** unit tests with a fake socket and fake timers; and a real browser across a server restart
+  (Live → Reconnecting → Live; the feed carried on from seq 89 to 93 with no gaps or duplicates).

@@ -4,21 +4,20 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 6: deployment (branch `chore/deploy-render`, stacked on PR 5, which is stacked on PR 4)
-- **Current step:** PRs 4–6 code complete and committed locally. Waiting for the owner to push/open the
-  PRs, merge them in order (4 → 5 → 6), then deploy on Render (`docs/DEPLOY.md`) and run the live
-  load test.
-- **On schedule?** **No, one day behind.** PRs 4–6 were planned for 24 Dec; the work was done on 25 Dec.
-  The 25 Dec PRs (7–9) move to the rest of 25 Dec and 26 Dec. If we fall further behind, cut PR 11
-  (PWA/voice) first.
+- **Current PR:** PR 7: scoreboard and live feed (branch `feat/scoreboard-feed`)
+- **Current step:** PR 7 complete (3 commits). Next: PR 8 (predictions and leaderboard).
+- **On schedule?** **One day behind, catching up.** PRs 4–6 (planned 24 Dec) were done and merged on
+  25 Dec morning; PR 7 is done on 25 Dec. PRs 8–9 are still planned for today; PR 10 and PR 12 on 26 Dec.
+  PR 11 (PWA/voice) is the first to cut.
+- **Deployment:** `render.yaml` is merged; waiting for the owner to deploy and run the live load test.
 
 ## Revised plan
 
 | Day | PRs |
 |---|---|
-| 23 Dec | ~~PR 1~~ merged · ~~PR 2~~ merged · PR 3 (pure scoring engine, test-first) |
-| 24 Dec | PR 3 (if not done) · PR 4 (simulator + match APIs) · PR 5 (WebSocket + replay) · PR 6 (deploy + live load test) |
-| 25 Dec | PR 7 (scoreboard + feed), PR 8 (predictions + leaderboard), PR 9 (chat + moderation) |
+| 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
+| 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
+| 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · PR 8 (predictions + leaderboard) · PR 9 (chat + moderation) · deploy + live load test (owner) |
 | 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
@@ -72,6 +71,14 @@ Never cut tests for realtime, predictions or auth.
 - `chore(deploy): configure production deployment` (`render.yaml`, `docs/DEPLOY.md`; production and
   rolling-deploy handoff rehearsed locally)
 
+## Completed in PR 7
+
+- `feat(ui): implement responsive scoreboard` (Floodlights design; `crease` figures added to ball messages)
+- `feat(ui): add live ball-by-ball feed` (snapshot + last 30 balls + live; over chips; aria-live for
+  wickets/over ends)
+- `feat(ui): implement WebSocket reconnection` (since, duplicates ignored, backoff + jitter, online/offline,
+  stall watchdog, Live/Reconnecting/Offline badge)
+
 ## Next planned steps
 
 24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
@@ -86,12 +93,13 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- API unit: 122 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
+- API unit: 125 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
   WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races).
 - API integration/contract: 103 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
   publish-after-commit and restart recovery, matches, balls, simulate, WebSocket gateway, replay,
   replay races, 50 clients, serving the web app).
-- Load test (local, 50 clients, 60 s): PASS. Live-link run pending (PR 6).
+- Web unit: 29 tests (score view, feed state and formatting, announcements, reconnection).
+- Load test (local, 50 clients, 60 s): PASS. Live-link run pending (owner deploys).
 - CI green on PR 1 and on `main`.
 
 ## Deployment status

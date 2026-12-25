@@ -29,7 +29,7 @@ export function Feed({ balls, status, error }: Props) {
       {newestFirst.length > 0 && (
         <ol className="feed" reversed>
           {newestFirst.map((ball) => (
-            <li key={ball.seq} className={`feed-row tone-${ballTone(ball)}`}>
+            <li key={ball.seq} className={`feed-row tone-${ballTone(ball)}`} data-seq={ball.seq}>
               <span className="feed-over">{ballLabel(ball)}</span>
               <span className="feed-body">
                 <span className="feed-desc">{ballDescription(ball)}</span>

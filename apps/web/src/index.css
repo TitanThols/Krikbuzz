@@ -327,3 +327,40 @@ button {
     transform: translateY(-4px);
   }
 }
+
+/* Connection indicator: colour plus a text label (never colour alone). */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.badge-dot {
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.badge-live .badge-dot {
+  background: var(--live);
+  box-shadow: 0 0 0 0 color-mix(in srgb, var(--live) 60%, transparent);
+  animation: pulse 2s infinite;
+}
+.badge-reconnecting .badge-dot,
+.badge-connecting .badge-dot {
+  background: var(--amber);
+}
+.badge-offline .badge-dot {
+  background: var(--red);
+}
+@keyframes pulse {
+  70% {
+    box-shadow: 0 0 0 0.5rem transparent;
+  }
+}
