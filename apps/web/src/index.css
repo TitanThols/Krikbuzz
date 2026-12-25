@@ -365,7 +365,7 @@ button {
   }
 }
 
-/* Columns: phones stack scoreboard, predictions, leaderboard, then the feed. */
+/* Columns: phones stack scoreboard, predictions, leaderboard, chat, then the feed. */
 .column {
   display: grid;
   gap: 1rem;
@@ -544,4 +544,65 @@ button:disabled {
   background: var(--surface-2);
   color: var(--amber);
   font-weight: 700;
+}
+
+/* Fan chat */
+.chat-list {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0 0.25rem 0 0;
+  height: 18rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.chat-msg {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.4rem 0.6rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+  overflow-wrap: anywhere; /* a 280-character word must not widen the page */
+}
+.chat-msg.mine {
+  border-left: 3px solid var(--amber);
+}
+.chat-meta {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  font-size: 0.8rem;
+  color: var(--muted);
+  min-width: 0;
+}
+.chat-name {
+  font-weight: 700;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.chat-form input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  min-width: 0;
+}
+.chat-counter {
+  grid-column: 1 / -1;
+  justify-self: end;
+  font-size: 0.75rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
 }

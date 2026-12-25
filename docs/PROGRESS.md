@@ -4,10 +4,11 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 8: predictions and leaderboard (branch `feat/predictions`, stacked on PR 7)
-- **Current step:** PR 8 complete (4 commits). Next: PR 9 (chat and moderation).
+- **Current PR:** PR 9: chat and moderation (branch `feat/chat`, stacked on PR 8, which is stacked on PR 7)
+- **Current step:** PR 9 complete (3 commits). PRs 7–9 wait for the owner to push/merge. Next: deploy, then
+  PR 10 (AI commentary + Ask the match) on 26 Dec.
 - **On schedule?** **One day behind, catching up.** PRs 4–6 (planned 24 Dec) were done and merged on
-  25 Dec morning; PRs 7 and 8 are done on 25 Dec. PR 9 is still planned for today; PR 10 and PR 12 on 26 Dec.
+  25 Dec morning; PRs 7, 8 and 9 are done on 25 Dec, so the 25 Dec plan is complete; PR 10 and PR 12 on 26 Dec.
   PR 11 (PWA/voice) is the first to cut.
 - **Deployment:** `render.yaml` is merged; waiting for the owner to deploy and run the live load test.
 
@@ -17,7 +18,7 @@ _Read this first at the start of every session._
 |---|---|
 | 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
 | 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
-| 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · PR 9 (chat + moderation) · deploy + live load test (owner) |
+| 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · ~~PR 9~~ (chat + moderation) · deploy + live load test (owner) |
 | 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
@@ -88,6 +89,14 @@ Never cut tests for realtime, predictions or auth.
   public leaderboard; WS push after each over)
 - `feat(ui): add predictions and leaderboard` (log in / sign up, bucket buttons, recent picks, live table)
 
+## Completed in PR 9
+
+- `feat(chat): implement fan chat API` (POST/GET, plain one-line text, 280 characters, WS `type: "chat"`)
+- `feat(chat): add moderation and rate limiting` (5 per 10 s → 429 before moderation; local blocklist for
+  English/Hindi/Hinglish with symbol tricks; optional free OpenAI moderation with a 1.5 s timeout and
+  logged fallback; 422 before store/broadcast)
+- `feat(ui): implement realtime fan chat` (history + live, plain text, counter, 422/429 messages)
+
 ## Next planned steps
 
 24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
@@ -95,21 +104,22 @@ Never cut tests for realtime, predictions or auth.
 ## Open questions
 
 - Owner approval of about $13–14/month on Render, then the deploy itself (`docs/DEPLOY.md`).
-- OpenAI pricing and rate limits: verify before PR 10.
+- OpenAI: moderation verified free (25 Dec; free tier 250 requests/min, 5,000/day). Model pricing for
+  PR 10 commentary and Ask must still be checked, with volume/cost numbers shown before building.
 - How long the live link must stay up after 26 Dec.
 - `GET /api/matches` returns a bare array (D-029). Confirm with the graders whether they expect
   `{ "matches": [...] }`.
 
 ## Testing status
 
-- API unit: 143 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
+- API unit: 210 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
   WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races, buckets/points,
-  prediction window).
-- API integration/contract: 135 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
+  prediction window, rate limiter, local moderation in three languages, OpenAI moderation fallbacks).
+- API integration/contract: 156 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
   publish-after-commit and restart recovery, matches, balls, simulate, WebSocket gateway, replay,
-  replay races, 50 clients, serving the web app, predictions, prediction locking, settling, leaderboard).
-- Web unit: 38 tests (score view, feed state and formatting, announcements, reconnection, session,
-  target over).
+  replay races, 50 clients, serving the web app, predictions, prediction locking, settling, leaderboard, chat, moderation and rate limiting).
+- Web unit: 42 tests (score view, feed state and formatting, announcements, reconnection, session,
+  target over, chat state).
 - Load test (local, 50 clients, 60 s): PASS. Live-link run pending (owner deploys).
 - CI green on PR 1 and on `main`.
 

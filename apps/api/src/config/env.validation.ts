@@ -3,6 +3,7 @@ import {
   IsIn,
   IsInt,
   IsNotIn,
+  IsOptional,
   IsString,
   Matches,
   Max,
@@ -51,6 +52,20 @@ export class EnvironmentVariables {
   @Min(50)
   @Max(2900)
   SIMULATOR_TICK_MS: number = 2500;
+
+  /**
+   * Optional. With a key, chat messages that pass the local blocklist are also
+   * checked by OpenAI's moderation endpoint (free, D-041). Empty means local only.
+   */
+  @IsOptional()
+  @IsString()
+  OPENAI_API_KEY: string = '';
+
+  /** How long chat waits for OpenAI moderation before falling back to the local result. */
+  @IsInt()
+  @Min(100)
+  @Max(5000)
+  MODERATION_TIMEOUT_MS: number = 1500;
 }
 
 export function validateEnv(raw: Record<string, unknown>): EnvironmentVariables {

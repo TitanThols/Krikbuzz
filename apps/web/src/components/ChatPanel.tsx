@@ -1,0 +1,101 @@
+import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { CHAT_MAX_LENGTH, type ChatMessage } from '../api/types.ts'
+import type { Session } from '../auth/session.ts'
+import { chatTime } from '../chat/chat-state.ts'
+import type { ChatSendState } from '../chat/useChat.ts'
+
+interface Props {
+  session: Session | null
+  messages: ChatMessage[]
+  historyError: string | null
+  send: ChatSendState
+  onSend: (text: string) => Promise<boolean>
+}
+
+/** How close to the bottom (px) still counts as "following" the chat. */
+const STICKY_PX = 48
+
+export function ChatPanel({ session, messages, historyError, send, onSend }: Props) {
+  const [draft, setDraft] = useState('')
+  const list = useRef<HTMLOListElement>(null)
+  const following = useRef(true)
+  const inputId = useId()
+  const counterId = useId()
+  const sending = send.status === 'sending'
+  const trimmed = draft.trim()
+
+  // Follow new messages only if the fan was already at the bottom: never yank
+  // them away from something they scrolled up to read.
+  useEffect(() => {
+    const el = list.current
+    if (el && following.current) el.scrollTop = el.scrollHeight
+  }, [messages.length])
+
+  async function handleSubmit(e: FormEvent) {
+    e.preventDefault()
+    if (!trimmed || sending) return
+    following.current = true
+    if (await onSend(trimmed)) setDraft('')
+  }
+
+  return (
+    <section className="panel chat" aria-labelledby="chat-title">
+      <h2 id="chat-title">Fan chat</h2>
+      <ol
+        ref={list}
+        className="chat-list"
+        role="log"
+        aria-label="Chat messages"
+        tabIndex={0}
+        onScroll={(e) => {
+          const el = e.currentTarget
+          following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_PX
+        }}
+      >
+        {messages.length === 0 && (
+          <li className="panel-state">{historyError ?? 'No messages yet. Say hello!'}</li>
+        )}
+        {messages.map((m) => (
+          <li key={m.id} className={m.user.id === session?.user.id ? 'chat-msg mine' : 'chat-msg'}>
+            <span className="chat-meta">
+              <span className="chat-name">{m.user.name}</span>
+              <time dateTime={new Date(m.ts).toISOString()}>{chatTime(m.ts)}</time>
+            </span>
+            {/* Text content only: React escapes it, so markup shows as typed. */}
+            <span className="chat-text">{m.text}</span>
+          </li>
+        ))}
+      </ol>
+      {session ? (
+        <form className="chat-form" onSubmit={handleSubmit}>
+          <label htmlFor={inputId} className="sr-only">
+            Message
+          </label>
+          <input
+            id={inputId}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            maxLength={CHAT_MAX_LENGTH}
+            placeholder="Say something about the match"
+            autoComplete="off"
+            aria-describedby={counterId}
+            disabled={sending}
+          />
+          <button type="submit" disabled={!trimmed || sending}>
+            {sending ? 'Sending…' : 'Send'}
+          </button>
+          <span id={counterId} className="chat-counter" aria-live="off">
+            {draft.length}/{CHAT_MAX_LENGTH}
+          </span>
+        </form>
+      ) : (
+        <p className="panel-state">Log in (in the predictions panel) to chat.</p>
+      )}
+      {session && send.status === 'error' && (
+        <p className="panel-state error" role="alert">
+          {send.message}
+        </p>
+      )}
+    </section>
+  )
+}

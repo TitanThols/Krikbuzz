@@ -556,3 +556,34 @@ Revise these before interviews.
   one the graders test (Bearer tokens), so it isn't worth it for this project.
 - **Over numbers in the UI:** the API is zero-based (D-004); fans see `over + 1` ("Over 12" is the twelfth
   over), matching how the scoreboard labels the over in progress.
+
+## D-041 · Chat: rate limit, then local blocklist, then OpenAI moderation
+
+- **Order in `ChatService.send`:** validation (400: empty, over 280 characters, not a string) → match exists
+  (404) → **rate limit** (429) → **moderation** (422) → store → broadcast. The rate limit comes before any
+  moderation request is spent, and nothing blocked is ever stored or broadcast. Both are tested, and the
+  order is mutation-checked.
+- **Rate limit:** 5 messages per 10 s per user, sliding window, in memory (`SlidingWindowRateLimiter`). Blocked
+  attempts count too, so spamming abuse is still spamming. The 429 carries `Retry-After` and
+  `retryAfterSeconds`. In memory is right for the single instance `render.yaml` runs; several instances would
+  need Redis (optional feature G1).
+- **Local blocklist first** (`moderation/local-moderator.ts`): instant, free, works offline, and covers Hindi
+  (Devanagari) and Hinglish, which OpenAI's documentation does not mention. Before matching, the text is
+  normalised: lower case, accents removed, Cyrillic/Greek look-alikes mapped, symbols mapped to letters
+  (`@→a`, `$→s`, `0→o`, `1→i`…), repeated letters collapsed (`fuuuck`), `*` treated as a wildcard (`f*ck`),
+  and all words also run together to catch spaced-out letters (`f u c k`, `ch.u.t.i.y.a`). Three kinds of rule:
+  whole words, distinctive roots (only ones no innocent word contains), and threat phrases. Mild swearing and
+  cricket's violent slang pass ("what a killer ball", "murdered the bowling"). Ambiguous short words are left
+  out on purpose ("bc", "mc", "ass", "niggle", "lode").
+- **Then OpenAI** (`omni-moderation-latest`, only if `OPENAI_API_KEY` is set), for context the list can't judge
+  ("you are worthless"). Per OpenAI's moderation guide and model page (checked 25 Dec 2026), the endpoint is
+  free; free-tier limits are 250 requests/min and 5,000/day. Plain `violence` flags are ignored because of
+  cricket slang; threats are `harassment/threatening`.
+- **Failure:** a 1.5 s timeout (`MODERATION_TIMEOUT_MS`, enforced with `AbortSignal.timeout`). On timeout,
+  network error, non-2xx or an odd body, the local result stands and a warning is logged (without the message
+  text or the key). Chat never waits longer than the timeout and keeps working if OpenAI is down.
+- **Plain text:** the server tidies text to one line (control and zero-width characters removed) and stores it
+  as is; the browser renders it as text, never HTML.
+- **Limits of this approach:** a blocklist can't tell banter from bullying and will miss new spellings; at
+  5,000 OpenAI checks a day the free tier would run out around 1,000 active chatters, after which chat
+  silently falls back to the list (logged).

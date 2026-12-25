@@ -167,6 +167,32 @@ Updated as each part lands.
   duplicates; racing real balls); `settle-predictions.e2e-spec.ts` (points, idempotency, mid-over innings
   end, voiding, a whole run); `leaderboard.e2e-spec.ts` (ranking, ties, accumulation, the WS push).
 
+## Fan chat and moderation (`src/chat/`)
+
+- `POST /api/matches/:id/chat` → `ChatController.send` (token required). `SendChatDto` runs `tidyChatText()`
+  (control and zero-width characters → spaces, whitespace collapsed, trimmed) and then checks 1–280
+  characters → 400.
+- `ChatService.send` (D-041):
+  1. `assertMatch` → 404.
+  2. `ChatRateLimiter.check(userId)`: `SlidingWindowRateLimiter` (5 per 10 s, in memory) → 429
+     `ChatRateLimitedException`; the controller adds the `Retry-After` header.
+  3. `ModerationService.moderate(text)`:
+     - `moderateLocally()` (`moderation/local-moderator.ts`): `normalizeText()` maps look-alikes and symbols
+       to letters, collapses repeats, and joins all words to catch spaced-out letters; then whole words,
+       distinctive roots and threat phrases from `word-lists.ts` (English, Hindi, Hinglish). Blocked → 422,
+       OpenAI isn't called.
+     - Allowed and `OPENAI_API_KEY` set → `OpenAiModerator.check()`: `POST /v1/moderations`
+       (`omni-moderation-latest`) with `AbortSignal.timeout(MODERATION_TIMEOUT_MS)`. Blocks on harassment,
+       hate, sexual, self-harm and illicit categories, not plain violence.
+     - Any OpenAI failure → warning logged, local result used (`source: 'local-fallback'`).
+  4. `post()`: look up the sender's name, insert into `chat_messages`, then
+     `RealtimeHub.broadcast()` sends `{"type":"chat",...}` to everyone watching.
+- `GET /api/matches/:id/chat` (public): the latest 50, oldest first.
+- Tests: `rate-limiter.spec.ts`, `local-moderator.spec.ts` (what passes, what's blocked, in three
+  languages), `moderation.service.spec.ts` (fake fetch: request shape, categories, every fallback, a real
+  timeout); `chat.e2e-spec.ts` (contract) and `chat-moderation.e2e-spec.ts` (422 before store/broadcast,
+  429 + Retry-After, rate limit before moderation, bursts, fallback).
+
 ## Health endpoint
 
 - `src/health/health.controller.ts` `HealthController.check()`: `GET /api/health` returns `{ status: 'ok' }`.
@@ -221,6 +247,16 @@ Updated as each part lands.
   (by `afterSeq`). `predictions/useLeaderboard.ts` loads `GET …/leaderboard` once, then shows pushes.
   `components/Leaderboard.tsx` is a table (caption for screen readers, your row highlighted).
 - Tests: `session.test.ts`, `target-over.test.ts`, `connection.test.ts` (onEvent).
+
+## Web app: fan chat (`apps/web/src/`)
+
+- `useMatch` passes pushed `chat` events (checked by `isChatMessage`) into a reducer (`addChat`, newest 100).
+- `chat/useChat.ts`: loads `GET …/chat` once, sends with `POST`, and merges history, pushes and its own
+  POST responses with `mergeChat()` (de-duplicated by id, oldest first). 401 logs out; 422 and 429 show the
+  server's message.
+- `components/ChatPanel.tsx`: `role="log"` list that follows new messages only if you were already at the
+  bottom; text rendered as React text (never HTML); 280-character input with a counter.
+- Tests: `chat-state.test.ts`.
 
 ## Local database
 
