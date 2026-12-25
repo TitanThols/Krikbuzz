@@ -34,5 +34,11 @@ npm run db:migrate        # create the tables
 | `npm run db:migrate` | Build the API and apply pending migrations |
 | `npm run db:check` | Fail if entities and migrations have drifted apart |
 | `npm run db:seed:admin` | Create/update the admin from `ADMIN_EMAIL` / `ADMIN_PASSWORD` / `ADMIN_NAME` |
+| `npm run load-test -- --url <base url>` | 50 WebSocket clients: missing / duplicate / out-of-order balls and latency |
+
+## Deployment
+
+One Render web service + Render Postgres, defined in [`render.yaml`](render.yaml).
+Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 More instructions are added as each part of the system lands.
