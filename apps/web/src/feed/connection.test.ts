@@ -50,6 +50,7 @@ describe('FeedConnection', () => {
   let sockets: FakeSocket[]
   let statuses: ConnectionStatus[]
   let seqs: number[]
+  let events: string[]
   let online: boolean
 
   const create = (since: number | null = 10) => {
@@ -60,6 +61,7 @@ describe('FeedConnection', () => {
       random: () => 0.5,
       isOnline: () => online,
       onBall: (ball: BallMessage) => seqs.push(ball.seq),
+      onEvent: (event) => events.push(event.type),
       onStatus: (s) => statuses.push(s),
       createSocket: (url) => {
         const socket = new FakeSocket(url)
@@ -77,6 +79,7 @@ describe('FeedConnection', () => {
     sockets = []
     statuses = []
     seqs = []
+    events = []
     online = true
   })
 
@@ -89,6 +92,17 @@ describe('FeedConnection', () => {
     expect(latest().url).toBe('ws://test/ws?matchId=demo&since=10')
     latest().open()
     expect(statuses).toEqual(['connecting', 'live'])
+  })
+
+  it('hands other message types to onEvent without touching the ball seq', () => {
+    create(10)
+    latest().open()
+    latest().ball(11)
+    latest().onmessage?.({ data: JSON.stringify({ type: 'leaderboard', afterSeq: 11, leaderboard: [] }) })
+    latest().onmessage?.({ data: JSON.stringify({ noType: true }) })
+    latest().ball(12)
+    expect(events).toEqual(['leaderboard'])
+    expect(seqs).toEqual([11, 12])
   })
 
   it('ignores duplicate seqs', () => {

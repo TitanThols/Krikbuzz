@@ -544,3 +544,15 @@ Revise these before interviews.
   skipped; they load the board over HTTP when the page opens.
 - **At 100,000 fans:** the aggregate query would get slow. The next step would be a `fan_points` table updated
   in the same settle transaction, and pushing only when the top 20 actually changes.
+
+## D-040 · Browser session: JWT in localStorage
+
+- **Choice:** the login response (`{token, user}`) is stored in `localStorage` and sent as
+  `Authorization: Bearer`. A reload keeps the fan logged in; an expired token (`exp` in the JWT payload) is
+  dropped on load, and any 401 logs the fan out.
+- **Trade-off:** script injected into the page could read the token (an httpOnly cookie could not be read).
+  Mitigations here: React escapes all text, chat (PR 9) renders plain text only, no third-party scripts,
+  tokens expire after 7 days. A cookie would need CSRF protection and a different auth contract from the
+  one the graders test (Bearer tokens), so it isn't worth it for this project.
+- **Over numbers in the UI:** the API is zero-based (D-004); fans see `over + 1` ("Over 12" is the twelfth
+  over), matching how the scoreboard labels the over in progress.

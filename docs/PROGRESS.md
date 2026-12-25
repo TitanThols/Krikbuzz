@@ -4,10 +4,10 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 7: scoreboard and live feed (branch `feat/scoreboard-feed`)
-- **Current step:** PR 7 complete (3 commits). Next: PR 8 (predictions and leaderboard).
+- **Current PR:** PR 8: predictions and leaderboard (branch `feat/predictions`, stacked on PR 7)
+- **Current step:** PR 8 complete (4 commits). Next: PR 9 (chat and moderation).
 - **On schedule?** **One day behind, catching up.** PRs 4–6 (planned 24 Dec) were done and merged on
-  25 Dec morning; PR 7 is done on 25 Dec. PRs 8–9 are still planned for today; PR 10 and PR 12 on 26 Dec.
+  25 Dec morning; PRs 7 and 8 are done on 25 Dec. PR 9 is still planned for today; PR 10 and PR 12 on 26 Dec.
   PR 11 (PWA/voice) is the first to cut.
 - **Deployment:** `render.yaml` is merged; waiting for the owner to deploy and run the live load test.
 
@@ -17,7 +17,7 @@ _Read this first at the start of every session._
 |---|---|
 | 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
 | 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
-| 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · PR 8 (predictions + leaderboard) · PR 9 (chat + moderation) · deploy + live load test (owner) |
+| 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · PR 9 (chat + moderation) · deploy + live load test (owner) |
 | 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
@@ -79,6 +79,15 @@ Never cut tests for realtime, predictions or auth.
 - `feat(ui): implement WebSocket reconnection` (since, duplicates ignored, backoff + jitter, online/offline,
   stall watchdog, Live/Reconnecting/Offline badge)
 
+## Completed in PR 8
+
+- `feat(predictions): add prediction API` (POST/GET me; window rules; unique constraint → 409)
+- `feat(predictions): implement prediction locking` (match row lock shared with the simulator; tested by
+  holding the lock mid-request, mutation-checked)
+- `feat(leaderboard): implement points calculation` (scored in the ball's transaction, idempotent, voiding;
+  public leaderboard; WS push after each over)
+- `feat(ui): add predictions and leaderboard` (log in / sign up, bucket buttons, recent picks, live table)
+
 ## Next planned steps
 
 24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
@@ -93,12 +102,14 @@ Never cut tests for realtime, predictions or auth.
 
 ## Testing status
 
-- API unit: 125 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
-  WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races).
-- API integration/contract: 103 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
+- API unit: 143 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
+  WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races, buckets/points,
+  prediction window).
+- API integration/contract: 135 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
   publish-after-commit and restart recovery, matches, balls, simulate, WebSocket gateway, replay,
-  replay races, 50 clients, serving the web app).
-- Web unit: 29 tests (score view, feed state and formatting, announcements, reconnection).
+  replay races, 50 clients, serving the web app, predictions, prediction locking, settling, leaderboard).
+- Web unit: 38 tests (score view, feed state and formatting, announcements, reconnection, session,
+  target over).
 - Load test (local, 50 clients, 60 s): PASS. Live-link run pending (owner deploys).
 - CI green on PR 1 and on `main`.
 
