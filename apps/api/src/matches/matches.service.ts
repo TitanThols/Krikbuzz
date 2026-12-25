@@ -59,6 +59,12 @@ export class MatchesService {
   async exists(id: string): Promise<boolean> {
     return this.matches.existsBy({ id });
   }
+
+  /** Highest stored seq for a match, or null if the match doesn't exist. */
+  async lastSeq(id: string): Promise<number | null> {
+    const row = await this.matches.findOne({ select: { lastSeq: true }, where: { id } });
+    return row ? row.lastSeq : null;
+  }
 }
 
 function toSummary(row: Match): MatchSummary {

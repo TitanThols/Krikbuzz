@@ -25,15 +25,20 @@ export class FeedGateway implements OnGatewayConnection<WebSocket> {
   async handleConnection(socket: WebSocket, request: IncomingMessage): Promise<void> {
     const params = parseConnectionParams(request.url);
     if (!params.ok) return reject(socket, params.error);
+    let lastSeq: number | null;
     try {
-      if (!(await this.matches.exists(params.matchId))) {
-        return reject(socket, `Unknown match: ${params.matchId}`);
-      }
+      lastSeq = await this.matches.lastSeq(params.matchId);
     } catch (err) {
       this.logger.error('Match lookup failed', err as Error);
       return socket.close(1011, 'Server error');
     }
-    this.hub.connect(socket, params.matchId);
+    if (lastSeq === null) return reject(socket, `Unknown match: ${params.matchId}`);
+
+    // A since beyond the latest ball (a stale client, an old run) means
+    // "nothing to replay": live from here (D-007). Clamping also keeps the
+    // hub's "already sent" floor from swallowing the next real balls.
+    const since = params.since === null ? null : Math.min(params.since, lastSeq);
+    await this.hub.connect(socket, params.matchId, since);
   }
 }
 

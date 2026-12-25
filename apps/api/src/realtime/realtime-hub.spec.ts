@@ -1,6 +1,13 @@
+import type { BallHistoryService } from '../matches/ball-history.service.js';
 import { BallEvents } from '../simulator/ball-events.js';
 import { ballMessage, FakeSocket } from './fake-socket.test-helpers.js';
 import { MAX_BUFFERED_BYTES, RealtimeHub } from './realtime-hub.js';
+
+// Live-only clients never read history.
+const emptyHistory = {
+  // oxlint-disable-next-line require-yield
+  async *after() {},
+} as unknown as BallHistoryService;
 
 describe('RealtimeHub broadcasting', () => {
   let events: BallEvents;
@@ -8,7 +15,7 @@ describe('RealtimeHub broadcasting', () => {
 
   beforeEach(() => {
     events = new BallEvents();
-    hub = new RealtimeHub(events);
+    hub = new RealtimeHub(events, emptyHistory);
     hub.onModuleInit();
   });
 
@@ -18,9 +25,9 @@ describe('RealtimeHub broadcasting', () => {
     const a = new FakeSocket();
     const b = new FakeSocket();
     const other = new FakeSocket();
-    hub.connect(a.asWebSocket(), 'demo');
-    hub.connect(b.asWebSocket(), 'demo');
-    hub.connect(other.asWebSocket(), 'another');
+    void hub.connect(a.asWebSocket(), 'demo', null);
+    void hub.connect(b.asWebSocket(), 'demo', null);
+    void hub.connect(other.asWebSocket(), 'another', null);
 
     for (const seq of [1, 2, 3]) events.publish(ballMessage(seq));
 
@@ -32,8 +39,8 @@ describe('RealtimeHub broadcasting', () => {
   it('sends the very same string to everyone (serialised once)', () => {
     const a = new FakeSocket();
     const b = new FakeSocket();
-    hub.connect(a.asWebSocket(), 'demo');
-    hub.connect(b.asWebSocket(), 'demo');
+    void hub.connect(a.asWebSocket(), 'demo', null);
+    void hub.connect(b.asWebSocket(), 'demo', null);
     const ball = ballMessage(1);
     events.publish(ball);
     expect(a.sent[0]).toBe(ball.message);
@@ -42,7 +49,7 @@ describe('RealtimeHub broadcasting', () => {
 
   it('never sends a seq twice or goes backwards', () => {
     const a = new FakeSocket();
-    hub.connect(a.asWebSocket(), 'demo');
+    void hub.connect(a.asWebSocket(), 'demo', null);
     for (const seq of [1, 2, 2, 1, 3]) events.publish(ballMessage(seq));
     expect(a.seqs).toEqual([1, 2, 3]);
   });
@@ -50,8 +57,8 @@ describe('RealtimeHub broadcasting', () => {
   it('disconnects a client whose send buffer is too large; others still get the ball', () => {
     const slow = new FakeSocket();
     const fast = new FakeSocket();
-    hub.connect(slow.asWebSocket(), 'demo');
-    hub.connect(fast.asWebSocket(), 'demo');
+    void hub.connect(slow.asWebSocket(), 'demo', null);
+    void hub.connect(fast.asWebSocket(), 'demo', null);
     slow.bufferedAmount = MAX_BUFFERED_BYTES + 1;
 
     events.publish(ballMessage(1));
@@ -64,7 +71,7 @@ describe('RealtimeHub broadcasting', () => {
 
   it('removes a client when its socket closes', () => {
     const a = new FakeSocket();
-    hub.connect(a.asWebSocket(), 'demo');
+    void hub.connect(a.asWebSocket(), 'demo', null);
     a.close();
     expect(hub.clientCount()).toBe(0);
     events.publish(ballMessage(1));
@@ -74,7 +81,7 @@ describe('RealtimeHub broadcasting', () => {
   describe('heartbeat', () => {
     it('pings live clients and keeps those that answer', () => {
       const a = new FakeSocket();
-      hub.connect(a.asWebSocket(), 'demo');
+      void hub.connect(a.asWebSocket(), 'demo', null);
       hub.checkHeartbeats();
       expect(a.pings).toBe(1);
       a.emit('pong');
@@ -85,7 +92,7 @@ describe('RealtimeHub broadcasting', () => {
 
     it('terminates and forgets a client that missed a ping', () => {
       const dead = new FakeSocket();
-      hub.connect(dead.asWebSocket(), 'demo');
+      void hub.connect(dead.asWebSocket(), 'demo', null);
       hub.checkHeartbeats(); // ping, no pong comes back
       hub.checkHeartbeats();
       expect(dead.terminated).toBe(true);
