@@ -1,4 +1,38 @@
-import { formatOvers, type MatchState, type ExtraType, type WicketKind } from '../scoring/index.js';
+import {
+  formatOvers,
+  type ExtraType,
+  type InningsState,
+  type MatchState,
+  type PlayerId,
+  type WicketKind,
+} from '../scoring/index.js';
+
+export interface BatterLine {
+  name: string;
+  runs: number;
+  balls: number;
+}
+
+export interface BowlerLine {
+  name: string;
+  /** "3.2" */
+  overs: string;
+  runs: number;
+  wickets: number;
+}
+
+/**
+ * Who is out there after this delivery, with their figures, so a client can
+ * keep the scoreboard live without refetching the scorecard on every ball.
+ * The server stays the only place that does cricket arithmetic.
+ */
+export interface Crease {
+  /** Faces the next ball. null when the innings is over. */
+  striker: BatterLine | null;
+  nonStriker: BatterLine | null;
+  /** The bowler of this delivery. */
+  bowler: BowlerLine;
+}
 
 /**
  * The ball message: sent over WebSocket and returned by GET /balls.
@@ -31,6 +65,7 @@ export interface BallMessage {
   overComplete: boolean;
   inningsComplete: boolean;
   matchComplete: boolean;
+  crease: Crease;
   /** Server time (ms since epoch) when the ball was created; used for latency checks. */
   ts: number;
 }
@@ -67,6 +102,21 @@ export function buildBallMessage(
     overComplete: last.overComplete,
     inningsComplete: last.inningsComplete,
     matchComplete: last.matchComplete,
+    crease: {
+      striker: inn.complete ? null : batterLine(inn, inn.striker),
+      nonStriker: inn.complete ? null : batterLine(inn, inn.nonStriker),
+      bowler: bowlerLine(inn, last.bowler),
+    },
     ts,
   };
+}
+
+function batterLine(inn: InningsState, id: PlayerId | null): BatterLine | null {
+  const b = id ? inn.batters[id] : undefined;
+  return b ? { name: b.id, runs: b.runs, balls: b.balls } : null;
+}
+
+function bowlerLine(inn: InningsState, id: PlayerId): BowlerLine {
+  const b = inn.bowlers[id];
+  return { name: id, overs: formatOvers(b.legalBalls), runs: b.runsConceded, wickets: b.wickets };
 }

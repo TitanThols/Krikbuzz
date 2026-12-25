@@ -1,8 +1,44 @@
-/* Minimal base. Design tokens and the real visual direction come in PR 7. */
+/*
+ * Floodlights: a night match under stadium lights (chosen 25 Dec, D-034).
+ * Dark-first; a light theme follows the OS preference. Contrast ratios are
+ * noted next to text colours (WCAG AA needs 4.5:1 for body text).
+ */
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  color-scheme: dark;
+  --bg: #0b1426;
+  --surface: #111d33;
+  --surface-2: #182742;
+  --line: #243656;
+  --text: #e8eef8; /* 14.8:1 on --surface */
+  --muted: #a3b3cd; /* 8.0:1 on --surface */
+  --amber: #ffb547; /* boundaries; 9.6:1 on --surface */
+  --red: #ff6b6b; /* wickets; 5.9:1 on --surface */
+  --live: #3ddc97;
+  --focus: #ffd27a;
+  --radius: 14px;
+  --font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --digits: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', monospace;
+
+  font-family: var(--font);
   line-height: 1.5;
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #eef2f8;
+    --surface: #ffffff;
+    --surface-2: #f2f5fa;
+    --line: #d5deeb;
+    --text: #0b1426; /* 17:1 */
+    --muted: #4a5a75; /* 7.0:1 */
+    --amber: #8a5200; /* 6.4:1 */
+    --red: #c21f1f; /* 5.9:1 */
+    --live: #0f8a57;
+    --focus: #1f5fd1;
+  }
 }
 
 *,
@@ -13,5 +49,177 @@
 
 body {
   margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(1200px 400px at 50% -200px, color-mix(in srgb, var(--amber) 12%, transparent), transparent),
+    var(--bg);
+}
+
+:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Layout: one column on phones (360px+), two from 900px. */
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+.brand {
+  margin: 0;
+  font-size: 1.15rem;
+  letter-spacing: 0.02em;
+}
+.brand span {
+  color: var(--amber);
+}
+.layout {
+  display: grid;
+  gap: 1rem;
+  padding: 0 1rem 2rem;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+/* Let long names shrink (and ellipsize) instead of widening the page. */
+.layout > *,
+.crease dt {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .layout {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+    align-items: start;
+  }
+}
+
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
   padding: 1rem;
+}
+.panel h2 {
+  margin: 0 0 0.75rem;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+.panel-state {
+  margin: 0;
+  color: var(--muted);
+}
+.panel-state.error {
+  color: var(--red);
+}
+button {
+  font: inherit;
+  color: var(--bg);
+  background: var(--amber);
+  border: 0;
+  border-radius: 999px;
+  padding: 0.45rem 1rem;
+  cursor: pointer;
+  min-height: 44px; /* comfortable touch target */
+}
+
+/* Scoreboard */
+.score-teams {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.score-main {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.75rem;
+  margin: 0.25rem 0;
+}
+.score-total {
+  font-family: var(--digits);
+  font-variant-numeric: tabular-nums;
+  font-size: clamp(2.5rem, 12vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.score-overs {
+  font-family: var(--digits);
+  color: var(--muted);
+}
+.score-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.score-meta strong {
+  color: var(--text);
+  font-family: var(--digits);
+}
+.score-need {
+  margin: 0.5rem 0 0;
+  color: var(--amber);
+  font-weight: 600;
+}
+.crease {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0.75rem 0 0;
+  padding: 0.75rem 0 0;
+  border-top: 1px solid var(--line);
+  font-size: 0.95rem;
+}
+.crease div {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.crease dt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crease dd {
+  margin: 0;
+  font-family: var(--digits);
+  white-space: nowrap;
+}
+.on-strike::after {
+  content: ' *';
+  color: var(--amber);
+}
+.result {
+  margin: 0.5rem 0 0;
+  font-weight: 600;
+  color: var(--live);
 }
