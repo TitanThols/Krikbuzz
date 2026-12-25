@@ -20,6 +20,7 @@
     "db:psql": "docker compose exec postgres psql -U krikbuzz -d krikbuzz",
     "db:migrate": "npm run build -w @krikbuzz/api && npm run migration:run -w @krikbuzz/api",
     "db:check": "npm run build -w @krikbuzz/api && npm run migration:check -w @krikbuzz/api",
-    "db:seed:admin": "npm run build -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api"
+    "db:seed:admin": "npm run build -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api",
+    "load-test": "node scripts/load-test.ts"
   }
 }

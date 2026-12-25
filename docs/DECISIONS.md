@@ -368,3 +368,52 @@ Revise these before interviews.
 - **Simulate:** implemented as D-008. `{}` or `{"action":"ball"}` → `200 { ball }`;
   `{"action":"new-run"}` → `200 { run }`. Unknown action → 400; any match except `demo` → 404.
   Voiding predictions on a new run arrives with predictions in PR 8.
+
+## D-030 · Reconnect replay
+
+- **Sequence (from the brief):** register as catching-up → buffer live balls → query stored balls after
+  `since` → send them in order → send the buffer, skipping seqs already sent → switch to live.
+- **`lastSentSeq` per client** is the single rule behind "no duplicates, never out of order": `deliver()`
+  drops any seq at or below it. Starting it at the (clamped) `since` also means a ball the client already
+  had is never re-sent.
+- **`since` is clamped to the match's `last_seq`** in the gateway. Without the clamp, `since=999` with
+  the latest ball at 5 would set the floor to 999, and balls 6–999 would be silently dropped. With it,
+  "since beyond the latest" behaves as D-007 says: live only.
+- **Batched replay with backpressure:** batches of 1,000 (keyset pagination, D-029). Before the next
+  batch the hub waits while the socket has more than 512 KB unsent, and gives up after 30 s stalled.
+  So a phone on a slow network replaying a long history is paced, not disconnected.
+- **Failure:** if the replay query fails, close with 1011 (server error); the browser reconnects.
+- **Testing a race deterministically:** the unit tests use a fake history whose "query" waits until the
+  test releases it, so a live ball can be published at an exact moment. The e2e test wraps the real
+  `BallHistoryService.after()` and commits real balls between the query and the sending. Both were
+  checked against planted bugs (no buffering; no duplicate check): each bug fails several tests.
+
+## D-031 · WebSocket operations
+
+- **Serialise once:** the simulator calls `JSON.stringify` once per ball; the same string is stored in
+  `balls.message`, broadcast to every client and returned by replay.
+- **Slow clients:** before each live send, if `bufferedAmount` > 2 MB the client is terminated (it can
+  reconnect and replay). Nest's own `maxSendBufferSize` doesn't cover messages a gateway pushes on its own
+  (its docs say so), so the hub checks itself.
+- **Dead sockets:** ping every 30 s; a client that didn't pong since the last ping is terminated. The
+  interval is `unref()`'d so it never keeps the process alive.
+- **Client messages:** none are needed (chat is posted over HTTP), so `maxPayload` is 4 KB and incoming
+  messages are ignored.
+- **Deploys:** `WsAdapter` with `gracefulShutdown` closes sockets with 1001 ("Going Away") on SIGTERM,
+  so browsers reconnect, with `since`, to the new instance.
+- **Unknown/invalid parameters:** `{"type":"error","message":…}` then close 1008 (policy violation).
+  The message is there because close reasons are easy to miss in browser dev tools.
+
+## D-032 · Load testing
+
+- **`scripts/load-test.ts`:** Node's built-in `WebSocket` (a plain client, like the graders'), no
+  dependencies; Node 26 runs the `.ts` file directly. Clients connect with `since=<lastSeq>` so they
+  all expect the same balls. Reports missing, duplicates, ordering errors, latency p50/p95/max
+  (receive time − the ball's server `ts`) and spread (last − first arrival of a ball across clients,
+  which doesn't depend on clocks agreeing). Exit code 1 on any failure or a ball slower than 1 s.
+- **Local result (25 Dec, MacBook, server and clients on one machine, 60 s, 50 clients):** 24 balls ×
+  50 = 1,200 deliveries; 0 missing, 0 duplicates, 0 ordering errors; latency p50 7 ms, p95 11 ms,
+  max 12 ms; spread max 4 ms. This shows the server's own overhead; the live-link run (PR 6) adds the
+  network.
+- **Also in CI:** `test/ws-load.e2e-spec.ts` runs 50 clients × 20 balls and requires every ball,
+  in order, under 1 s.
