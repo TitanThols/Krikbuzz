@@ -28,7 +28,14 @@ export class PredictionsService {
 
   async create(userId: string, matchId: string, dto: CreatePredictionDto): Promise<PredictionView> {
     return this.dataSource.transaction(async (manager) => {
-      const match = await manager.findOne(Match, { where: { id: matchId } });
+      // Lock the match row (D-038). The simulator holds this same lock while it
+      // bowls a ball, so the over check below and the insert see a state that
+      // cannot change until we commit: a prediction can never slip in while
+      // the first ball of its over is being bowled.
+      const match = await manager.findOne(Match, {
+        where: { id: matchId },
+        lock: { mode: 'pessimistic_write' },
+      });
       if (!match) throw new NotFoundException(`Match ${matchId} not found`);
 
       const check = checkPrediction(match.state, match.runNumber, dto.innings, dto.over);

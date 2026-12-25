@@ -494,3 +494,26 @@ Revise these before interviews.
   demo sends a ball every 2.5 s, so 15 s of silence means the connection is dead: close it and retry.
 - **Verified:** unit tests with a fake socket and fake timers; and a real browser across a server restart
   (Live → Reconnecting → Live; the feed carried on from seq 89 to 93 with no gaps or duplicates).
+
+## D-038 · Prediction window and locking
+
+(D-037 is the free-tier hosting decision on the `chore/render-free-tier` branch.)
+
+- **Which over is open:** any over of the current innings that has not started. An over starts with its
+  first delivery, including a wide or no-ball (the engine sets `currentBowler` on every delivery and clears
+  it when the over ends). At the innings break innings 2 is open; when a run has finished, predictions go to
+  innings 1 of the next run. Over numbers are zero-based, as in ball messages.
+- **Locking:** the check and the insert run in one transaction that first takes the match row with
+  `SELECT … FOR UPDATE`. The simulator takes the same lock for every ball (D-027), so the two are
+  serialised: a prediction either commits before the ball's transaction reads the row, or it waits and then
+  sees the over as started and gets 409. Without the lock the check could read the state from before the
+  ball and the prediction would be stored after the over began.
+- **Duplicates:** no "already predicted?" query first (two requests could both see "no"). The unique
+  constraint `(user_id, match_id, run_number, innings, over)` decides; the violation becomes 409. The run
+  number is part of the key so fans can predict the same over again in the next demo loop.
+- **Cost:** the lock is held for one indexed read and one insert, a few milliseconds. At demo scale that is
+  fine; at 100,000 fans predicting in the same second, the single hot row becomes the bottleneck (see the
+  scaling notes in DESIGN, to be written in PR 12).
+- **Verified:** a test holds the row lock, sends a prediction, confirms in `pg_stat_activity` that it is
+  waiting, bowls over 0's first ball and commits; the prediction gets 409. With the lock removed the same
+  test gets 201 (mutation check). Five identical concurrent requests give one 201 and four 409s.
