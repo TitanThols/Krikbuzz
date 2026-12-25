@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { Injectable, NotFoundException, UnauthorizedException, UnprocessableEntityException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import type { Repository } from 'typeorm';
 import type { AuthUser } from '../auth/auth.types.js';
@@ -6,6 +6,8 @@ import { MatchesService } from '../matches/matches.service.js';
 import { RealtimeHub } from '../realtime/realtime-hub.js';
 import { User } from '../users/user.entity.js';
 import { ChatMessage } from './chat-message.entity.js';
+import { ChatRateLimiter } from './chat-rate-limiter.js';
+import { ModerationService } from './moderation/moderation.service.js';
 
 export const CHAT_HISTORY_SIZE = 50;
 
@@ -25,7 +27,24 @@ export class ChatService {
     @InjectRepository(ChatMessage) private readonly messages: Repository<ChatMessage>,
     private readonly matches: MatchesService,
     private readonly hub: RealtimeHub,
+    private readonly rateLimiter: ChatRateLimiter,
+    private readonly moderation: ModerationService,
   ) {}
+
+  /**
+   * The order matters (D-041): validation already happened (400); then the
+   * rate limit (429), before any moderation request is spent; then moderation
+   * (422), before anything is stored or broadcast.
+   */
+  async send(caller: AuthUser, matchId: string, text: string): Promise<ChatView> {
+    await this.assertMatch(matchId);
+    this.rateLimiter.check(caller.id);
+    const decision = await this.moderation.moderate(text);
+    if (!decision.allowed) {
+      throw new UnprocessableEntityException('Message blocked by moderation. Keep it friendly.');
+    }
+    return this.post(caller, matchId, text);
+  }
 
   /** Stores and broadcasts a message that has already passed every check. */
   async post(caller: AuthUser, matchId: string, text: string): Promise<ChatView> {

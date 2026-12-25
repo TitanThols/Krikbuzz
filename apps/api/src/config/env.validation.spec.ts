@@ -27,6 +27,13 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, SIMULATOR_TICK_MS: '3000' })).toThrow(/SIMULATOR_TICK_MS/);
   });
 
+  it('treats OpenAI as optional, with a 1.5 s moderation timeout by default', () => {
+    const env = validateEnv(valid);
+    expect(env.OPENAI_API_KEY).toBe('');
+    expect(env.MODERATION_TIMEOUT_MS).toBe(1500);
+    expect(() => validateEnv({ ...valid, MODERATION_TIMEOUT_MS: '60000' })).toThrow(/MODERATION_TIMEOUT_MS/);
+  });
+
   it('converts PORT from string to number', () => {
     expect(validateEnv({ ...valid, PORT: '8080' }).PORT).toBe(8080);
   });

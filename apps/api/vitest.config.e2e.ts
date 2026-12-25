@@ -21,6 +21,8 @@ export default defineConfig({
       // Tests bowl balls by hand; a test that needs ticking calls start().
       SIMULATOR_ENABLED: 'false',
       SIMULATOR_TICK_MS: '100',
+      // Never call the real OpenAI from tests, even if the developer has a key.
+      OPENAI_API_KEY: '',
     },
     // Test files share one database, so run them one at a time.
     fileParallelism: false,

@@ -1,5 +1,5 @@
 import type { INestApplication, Type } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
+import { Test, type TestingModuleBuilder } from '@nestjs/testing';
 import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
@@ -7,16 +7,20 @@ import { configureApp } from '../../src/app.setup.js';
 
 /**
  * Boots the real AppModule with the production HTTP setup (prefix, validation,
- * global guards). `extraControllers` lets a test mount probe routes.
+ * global guards). `extraControllers` lets a test mount probe routes;
+ * `overrides` can replace providers (e.g. a fake moderation backend).
  */
 export async function createTestApp(
   extraControllers: Type<unknown>[] = [],
   beforeInit?: (app: INestApplication<App>) => void,
+  overrides: (builder: TestingModuleBuilder) => TestingModuleBuilder = (b) => b,
 ): Promise<INestApplication<App>> {
-  const moduleRef = await Test.createTestingModule({
-    imports: [AppModule],
-    controllers: extraControllers,
-  }).compile();
+  const moduleRef = await overrides(
+    Test.createTestingModule({
+      imports: [AppModule],
+      controllers: extraControllers,
+    }),
+  ).compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
   beforeInit?.(app); // e.g. middleware that must be registered before the routes
