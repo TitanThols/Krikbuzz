@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BallMessage, MatchSnapshot } from '../api/types.ts'
-import { fromSnapshot, requirement, runRate, withBall } from './score-view.ts'
+import { combine, fromSnapshot, requirement, runRate, withBall } from './score-view.ts'
 
 const teams: MatchSnapshot['teams'] = [
   { id: 'MRM', name: 'Mangrove Monsoons', shortName: 'MRM' },
@@ -86,5 +86,12 @@ describe('score view', () => {
     const view = fromSnapshot(snapshot())
     expect(withBall(view, { run: 2, innings: 2 } as BallMessage)).toBeNull()
     expect(withBall(view, { run: 3, innings: 1 } as BallMessage)).toBeNull()
+  })
+  it('combines the snapshot with newer balls only, and flags a new innings as stale', () => {
+    const at = (seq: number, runs: number, innings = 1) =>
+      ({ seq, run: 2, innings, score: { runs, wickets: 1, overs: '5.4', target: null } }) as unknown as BallMessage
+    const snap = snapshot()
+    expect(combine(snap, [at(299, 1), at(300, 2), at(301, 44)])).toMatchObject({ view: { runs: 44 }, stale: false })
+    expect(combine(snap, [at(301, 44), at(302, 0, 2)])).toMatchObject({ view: { runs: 44 }, stale: true })
   })
 })

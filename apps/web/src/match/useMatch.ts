@@ -1,0 +1,59 @@
+import { useEffect, useMemo, useReducer, useState } from 'react'
+import type { BallMessage } from '../api/types.ts'
+import { type ConnectionStatus, FeedConnection } from '../feed/connection.ts'
+import { addBall, emptyFeed } from '../feed/feed-state.ts'
+import { combine, type ScoreView } from './score-view.ts'
+import { useSnapshot } from './useSnapshot.ts'
+
+/** The feed opens with this many recent balls, not the whole history (D-009). */
+export const RECENT_BALLS = 30
+
+/**
+ * The page's match data: the scorecard snapshot, live balls over WebSocket,
+ * and a scoreboard view that combines the two.
+ */
+export function useMatch(matchId: string) {
+  const { state: snapshotState, reload } = useSnapshot(matchId)
+  const [feed, dispatch] = useReducer(addBall, emptyFeed)
+  const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const [feedError, setFeedError] = useState<string | null>(null)
+  /** lastSeq of the first snapshot: where the feed starts and announcements begin. */
+  const [initialSeq, setInitialSeq] = useState<number | null>(null)
+
+  const snapshot = snapshotState.status === 'ready' ? snapshotState.snapshot : null
+  // Record it once, during render (React's pattern for state derived from a prop change).
+  if (snapshot && initialSeq === null) setInitialSeq(snapshot.lastSeq)
+
+  // Connect once the first snapshot is in, replaying the last few balls.
+  useEffect(() => {
+    if (initialSeq === null) return
+    const connection = new FeedConnection({
+      matchId,
+      since: Math.max(0, initialSeq - RECENT_BALLS),
+      onBall: (ball: BallMessage) => dispatch(ball),
+      onStatus: setStatus,
+      onError: setFeedError,
+    })
+    connection.start()
+    return () => connection.stop()
+  }, [matchId, initialSeq])
+
+  const combined = useMemo(() => (snapshot ? combine(snapshot, feed.balls) : null), [snapshot, feed.balls])
+  const view: ScoreView | null = combined?.view ?? null
+  const stale = combined?.stale ?? false
+
+  useEffect(() => {
+    if (stale) reload()
+  }, [stale, feed.lastSeq, reload])
+
+  return {
+    snapshotState,
+    reload,
+    view,
+    balls: feed.balls,
+    status,
+    feedError,
+    /** Balls at or below this seq were replayed on load: don't announce them. */
+    announceAfterSeq: initialSeq ?? Number.POSITIVE_INFINITY,
+  }
+}

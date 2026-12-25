@@ -90,3 +90,20 @@ export function withBall(view: ScoreView, ball: BallMessage): ScoreView | null {
     phase: ball.matchComplete ? 'complete' : ball.inningsComplete ? 'innings_break' : 'in_progress',
   }
 }
+
+/**
+ * The snapshot moved forward by every newer ball. `stale` means a fresh
+ * snapshot is needed: a ball from a new innings or run arrived (team order,
+ * first-innings score), or the match just ended (the result).
+ */
+export function combine(snapshot: MatchSnapshot, balls: BallMessage[]): { view: ScoreView; stale: boolean } {
+  let view = fromSnapshot(snapshot)
+  for (const ball of balls) {
+    if (ball.seq <= snapshot.lastSeq) continue
+    const next = withBall(view, ball)
+    if (!next) return { view, stale: true }
+    view = next
+    if (ball.matchComplete) return { view, stale: true }
+  }
+  return { view, stale: false }
+}

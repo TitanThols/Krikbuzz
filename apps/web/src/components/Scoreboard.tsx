@@ -1,4 +1,5 @@
-import type { MatchResult, TeamSummary } from '../api/types.ts'
+import type { BallMessage, MatchResult, TeamSummary } from '../api/types.ts'
+import { ballLabel, ballMark, ballTone } from '../feed/feed-state.ts'
 import { requirement, runRate, type ScoreView } from '../match/score-view.ts'
 
 function resultText(result: MatchResult, teams: TeamSummary[]): string {
@@ -7,7 +8,7 @@ function resultText(result: MatchResult, teams: TeamSummary[]): string {
   return `${winner} won by ${result.margin} ${result.by === 'runs' ? 'run' : 'wicket'}${result.margin === 1 ? '' : 's'}`
 }
 
-export function Scoreboard({ view }: { view: ScoreView }) {
+export function Scoreboard({ view, thisOver }: { view: ScoreView; thisOver: BallMessage[] }) {
   const need = requirement(view)
   return (
     <section className="panel" aria-labelledby="scoreboard-title">
@@ -52,6 +53,19 @@ export function Scoreboard({ view }: { view: ScoreView }) {
       )}
       {view.phase === 'innings_break' && <p className="score-need">Innings break: the chase starts next ball</p>}
       {view.result && <p className="result">{resultText(view.result, [view.batting, view.bowling])}</p>}
+
+      {thisOver.length > 0 && (
+        <div className="this-over">
+          <span className="this-over-label">Over {thisOver[0].over + 1}</span>
+          <ol className="chips" aria-label={`Over ${thisOver[0].over + 1}: ${thisOver.map(ballMark).join(', ')}`}>
+            {thisOver.map((b) => (
+              <li key={b.seq} className={`chip tone-${ballTone(b)}`} title={ballLabel(b)}>
+                {ballMark(b)}
+              </li>
+            ))}
+          </ol>
+        </div>
+      )}
 
       {(view.striker || view.bowler) && (
         <dl className="crease">
