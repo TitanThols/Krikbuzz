@@ -11,6 +11,7 @@ import { configureApp } from '../../src/app.setup.js';
  */
 export async function createTestApp(
   extraControllers: Type<unknown>[] = [],
+  beforeInit?: (app: INestApplication<App>) => void,
 ): Promise<INestApplication<App>> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
@@ -18,6 +19,7 @@ export async function createTestApp(
   }).compile();
   const app = moduleRef.createNestApplication<INestApplication<App>>();
   configureApp(app);
+  beforeInit?.(app); // e.g. middleware that must be registered before the routes
   await app.init();
   return app;
 }

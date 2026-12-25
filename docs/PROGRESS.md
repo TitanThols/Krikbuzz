@@ -4,8 +4,10 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 5: WebSocket and replay (branch `feat/websocket-replay`, stacked on PR 4)
-- **Current step:** PRs 4 and 5 complete; PR 6 (deployment) is being built on top of them.
+- **Current PR:** PR 6: deployment (branch `chore/deploy-render`, stacked on PR 5, which is stacked on PR 4)
+- **Current step:** PRs 4–6 code complete and committed locally. Waiting for the owner to push/open the
+  PRs, merge them in order (4 → 5 → 6), then deploy on Render (`docs/DEPLOY.md`) and run the live
+  load test.
 - **On schedule?** **No, one day behind.** PRs 4–6 were planned for 24 Dec; the work was done on 25 Dec.
   The 25 Dec PRs (7–9) move to the rest of 25 Dec and 26 Dec. If we fall further behind, cut PR 11
   (PWA/voice) first.
@@ -64,13 +66,19 @@ Never cut tests for realtime, predictions or auth.
 - `test(ws): add 50-client load testing` (`scripts/load-test.ts`; local run: 0 missing/dupes/order errors,
   p95 11 ms, max 12 ms)
 
+## Completed in PR 6
+
+- `feat(api): serve the built web app and compress responses` (one origin; SPA fallback; gzip)
+- `chore(deploy): configure production deployment` (`render.yaml`, `docs/DEPLOY.md`; production and
+  rolling-deploy handoff rehearsed locally)
+
 ## Next planned steps
 
 24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
 
 ## Open questions
 
-- Render plan and pricing: verify before PR 6 (free web services sleep; free Postgres expires).
+- Owner approval of about $13–14/month on Render, then the deploy itself (`docs/DEPLOY.md`).
 - OpenAI pricing and rate limits: verify before PR 10.
 - How long the live link must stay up after 26 Dec.
 - `GET /api/matches` returns a bare array (D-029). Confirm with the graders whether they expect
@@ -80,12 +88,13 @@ Never cut tests for realtime, predictions or auth.
 
 - API unit: 122 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
   WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races).
-- API integration/contract: 98 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
+- API integration/contract: 103 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
   publish-after-commit and restart recovery, matches, balls, simulate, WebSocket gateway, replay,
-  replay races, 50 clients).
+  replay races, 50 clients, serving the web app).
 - Load test (local, 50 clients, 60 s): PASS. Live-link run pending (PR 6).
 - CI green on PR 1 and on `main`.
 
 ## Deployment status
 
-- Not deployed. Target: Render (paid instance required, to be confirmed in PR 6).
+- Not deployed yet. `render.yaml` is ready: web `0.5c-512mb` ($7/month) + Postgres `0.1c-256mb`
+  ($6/month), Singapore. Steps in `docs/DEPLOY.md`. Needs the owner's Render account and approval.
