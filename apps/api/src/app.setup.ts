@@ -1,5 +1,6 @@
 import { type INestApplication, ValidationPipe } from '@nestjs/common';
 import { WsAdapter } from '@nestjs/platform-ws';
+import compression from 'compression';
 
 /**
  * App-wide HTTP configuration, shared by main.ts and the e2e tests so that
@@ -21,6 +22,10 @@ export function configureApp(app: INestApplication): INestApplication {
       gracePeriod: 5000,
     }),
   );
+
+  // gzip HTTP responses. A long /balls history is repetitive JSON and shrinks
+  // several-fold (D-009). WebSocket frames don't pass through this middleware.
+  app.use(compression());
 
   app.useGlobalPipes(
     new ValidationPipe({
