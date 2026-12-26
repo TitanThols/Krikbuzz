@@ -365,7 +365,7 @@ button {
   }
 }
 
-/* Columns: phones stack scoreboard, predictions, leaderboard, chat, then the feed. */
+/* Columns: phones stack scoreboard, predictions, leaderboard, ask, chat, then the feed. */
 .column {
   display: grid;
   gap: 1rem;
@@ -605,4 +605,79 @@ button:disabled {
   font-size: 0.75rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
+}
+
+/* AI commentary under a feed row */
+.feed-comment {
+  grid-column: 2 / -1;
+  margin: -0.3rem 0 0;
+  font-size: 0.9rem;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+.ai-tag {
+  display: inline-block;
+  margin-right: 0.35rem;
+  padding: 0 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-decoration: none;
+  vertical-align: 0.1em;
+}
+
+/* Ask the match */
+.ask-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.5rem;
+}
+.ask-form input {
+  font: inherit;
+  color: var(--text);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 0.6rem 1rem;
+  min-height: 44px;
+  min-width: 0;
+}
+.suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.6rem 0;
+}
+.suggestion {
+  background: var(--surface-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-size: 0.85rem;
+  padding: 0.3rem 0.75rem;
+  min-height: 36px; /* above the 24px WCAG 2.2 minimum target size */
+}
+.answers {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.answer {
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+.answer p {
+  margin: 0;
+}
+.answer-q {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.answer-a {
+  overflow-wrap: anywhere;
 }

@@ -1,6 +1,8 @@
 import type {
+  AskAnswer,
   AuthResponse,
   ChatMessage,
+  CommentaryMessage,
   LeaderboardEntry,
   MatchSnapshot,
   Prediction,
@@ -90,3 +92,9 @@ export const fetchChat = (matchId: string, signal?: AbortSignal) =>
 
 export const sendChat = (matchId: string, token: string, text: string) =>
   api<{ message: ChatMessage }>(`${match(matchId)}/chat`, { method: 'POST', body: { text }, token })
+
+export const fetchCommentary = (matchId: string, signal?: AbortSignal) =>
+  api<{ commentary: CommentaryMessage[] }>(`${match(matchId)}/commentary`, { signal })
+
+export const askQuestion = (matchId: string, token: string, question: string) =>
+  api<AskAnswer>(`${match(matchId)}/ask`, { method: 'POST', body: { question }, token })
