@@ -587,3 +587,27 @@ Revise these before interviews.
 - **Limits of this approach:** a blocklist can't tell banter from bullying and will miss new spellings; at
   5,000 OpenAI checks a day the free tier would run out around 1,000 active chatters, after which chat
   silently falls back to the list (logged).
+
+## D-042 · AI provider, volume and cost
+
+- **Interface:** `LlmProvider.generate({instructions, input, maxOutputTokens, jsonSchema?})` → text
+  (`src/ai/llm-provider.ts`). Features depend on the `LLM_PROVIDER` token only. Without `OPENAI_API_KEY` it is
+  `null` and every feature uses its deterministic template path, so the whole app works, and is tested,
+  without network calls. Tests swap in fakes (slow, failing, lying).
+- **Provider:** OpenAI, because the owner already has a key and chat moderation uses OpenAI's free endpoint.
+  Raw `fetch` to the Responses API (`POST /v1/responses`), no SDK dependency. `reasoning.effort: "none"` (short
+  factual text, no reasoning tokens) and `store: false`.
+- **Model and prices** (OpenAI pricing page and model page, checked 26 Dec 2026): `gpt-6-luna`, the cheapest
+  current text model: $0.10 per 1M input tokens, $0.50 per 1M output. Its model page lists **no free tier**
+  ("Not supported"); the first paid tier allows 5,000 requests/min. Configurable with `OPENAI_MODEL`.
+- **Volume:** one ball every 2.5 s = 34,560 balls/day. One commentary call ≈ 300 input + 40 output tokens
+  ≈ $0.00005.
+  | Design | Calls | Cost |
+  |---|---|---|
+  | Every ball, no cache | 34,560/day | ≈ $1.73/day, $52/month |
+  | Cache by hash of ball facts (chosen) | 1,936 once (all deliveries of the 8 seeds), then 0 | ≈ $0.10 in total |
+  | Ask the match (classify + phrase) | 2 per question | ≈ $0.0001/question; $0.10/day at 1,000 questions |
+  The demo loops over 8 fixed seeds, so identical balls recur every 8 runs (≈ 81 minutes); the cache key is a
+  hash of the ball's facts (not its seq), stored in Postgres, so it also survives restarts and redeploys.
+- **Timeout:** `AI_TIMEOUT_MS` (3 s) per request. A slow or failing provider only ever means a template line or
+  a template answer, never a delayed ball (see D-043).
