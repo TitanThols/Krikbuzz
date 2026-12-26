@@ -707,3 +707,17 @@ button:disabled {
 #main:focus {
   outline: none;
 }
+
+/* Offline scorecard banner (spans every column) */
+.offline-banner {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  border-color: var(--amber);
+}
+.offline-banner p {
+  margin: 0;
+}

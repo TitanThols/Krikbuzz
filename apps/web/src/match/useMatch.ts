@@ -5,6 +5,7 @@ import { fetchCommentary } from '../api/client.ts'
 import { addCommentary, isCommentary } from '../feed/commentary-state.ts'
 import { type ConnectionStatus, type FeedEvent, FeedConnection } from '../feed/connection.ts'
 import { addBall, emptyFeed } from '../feed/feed-state.ts'
+import { loadSavedMatch, saveMatch } from '../offline/saved-match.ts'
 import { combine, type ScoreView } from './score-view.ts'
 import { useSnapshot } from './useSnapshot.ts'
 
@@ -29,7 +30,11 @@ export function useMatch(matchId: string) {
   /** lastSeq of the first snapshot: where the feed starts and announcements begin. */
   const [initialSeq, setInitialSeq] = useState<number | null>(null)
 
+  /** The scorecard saved on the last visit, read once: shown only if the snapshot can't be loaded. */
+  const [saved] = useState(() => loadSavedMatch(matchId))
+
   const snapshot = snapshotState.status === 'ready' ? snapshotState.snapshot : null
+  const offline = snapshotState.status === 'error' && saved ? saved : null
   // Record it once, during render (React's pattern for state derived from a prop change).
   if (snapshot && initialSeq === null) setInitialSeq(snapshot.lastSeq)
 
@@ -70,7 +75,27 @@ export function useMatch(matchId: string) {
     return () => controller.abort()
   }, [matchId])
 
-  const combined = useMemo(() => (snapshot ? combine(snapshot, feed.balls) : null), [snapshot, feed.balls])
+  // Keep the latest scorecard for offline visits (one small localStorage write per ball).
+  useEffect(() => {
+    if (snapshot && feed.balls.length > 0) saveMatch(matchId, snapshot, feed.balls)
+  }, [matchId, snapshot, feed.balls])
+
+  // While showing the saved scorecard, retry when the browser says it's back online, and every 15 s.
+  useEffect(() => {
+    if (!offline) return
+    window.addEventListener('online', reload)
+    const timer = setInterval(reload, 15_000)
+    return () => {
+      window.removeEventListener('online', reload)
+      clearInterval(timer)
+    }
+  }, [offline, reload])
+
+  const combined = useMemo(() => {
+    if (snapshot) return combine(snapshot, feed.balls)
+    if (offline) return combine(offline.snapshot, offline.balls)
+    return null
+  }, [snapshot, feed.balls, offline])
   const view: ScoreView | null = combined?.view ?? null
   const stale = combined?.stale ?? false
 
@@ -82,8 +107,10 @@ export function useMatch(matchId: string) {
     snapshotState,
     reload,
     view,
-    balls: feed.balls,
-    status,
+    balls: snapshot ? feed.balls : (offline?.balls ?? []),
+    status: offline ? ('offline' as const) : status,
+    /** When the saved scorecard on show was saved; null while live data is loading or shown. */
+    offlineSince: offline?.savedAt ?? null,
     feedError,
     leaderboard,
     chat,
