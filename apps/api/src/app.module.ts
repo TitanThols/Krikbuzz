@@ -7,6 +7,7 @@ import { buildDataSourceOptions } from './database/data-source-options.js';
 import { HealthModule } from './health/health.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { AiModule } from './ai/ai.module.js';
+import { AskModule } from './ask/ask.module.js';
 import { ChatModule } from './chat/chat.module.js';
 import { CommentaryModule } from './commentary/commentary.module.js';
 import { PredictionsModule } from './predictions/predictions.module.js';
@@ -41,6 +42,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     PredictionsModule,
     ChatModule,
     CommentaryModule,
+    AskModule,
   ],
 })
 export class AppModule {}

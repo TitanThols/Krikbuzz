@@ -638,3 +638,30 @@ Revise these before interviews.
   that waited over 10 s gets a template: late commentary is noise.
 - **Single instance:** only the instance that bowls the ball sees the event, so only the simulator leader
   generates commentary; nothing is duplicated.
+
+## D-044 · Ask the match: the model never supplies statistics
+
+- **Pipeline** (`src/ask/`):
+  1. Validation (400), match exists (404), **rate limit** 5 questions per 30 s per fan (429), all before any
+     model call.
+  2. **Classify:** the model turns the question into one typed query, using strict structured output
+     (`ASK_QUERY_SCHEMA`): `current_score`, `top_scorer`, `best_bowler`, `player_stats`, `over_runs`,
+     `chase_status`, `last_wicket`, `boundaries` or `unsupported`, with `player`, `innings`, `over`
+     parameters. Its input is JSON `{question, players}` and the instructions say the question is data.
+     Without a key, or if the call fails, `classifyLocally()` (keyword rules) does the same job.
+  3. **Validate:** `parseAskQuery()` checks the shape by hand (exact keys, known type, innings 1–2, over 1–20,
+     required parameters), so even a provider that ignores structured output can't smuggle anything in.
+     Invalid → keyword rules.
+  4. **Execute:** `AskExecutor` runs fixed, parameterised queries written in code (`SELECT … WHERE match_id =
+     $1 …`). The model never writes SQL. Player names are resolved against the two squads
+     (`resolvePlayer`); anyone else ("Kohli") is refused.
+  5. **Answer:** a template filled with the results: always correct.
+  6. **Optional rewording:** the model may reword *our* answer (it never sees the fan's question at this step).
+     The rewording is accepted only if every number and name in it appears in the template answer
+     (`checkGrounded`, shared with commentary); otherwise the template is returned.
+- **Refusals:** unsupported questions, unknown players and missing data get a polite answer that lists what can
+  be asked. Refusals are never reworded.
+- **Response:** `200 {answer, query, source}`: `answer` is the contract; `query` shows what the question became;
+  `source` says who wrote the wording (`llm` or `template`). The numbers always come from Postgres.
+- **Overs:** fans count overs from 1 ("over 5" is the fifth); storage is zero-based (D-004), so the executor
+  queries `over - 1`.
