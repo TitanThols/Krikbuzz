@@ -23,6 +23,8 @@ export default defineConfig({
       SIMULATOR_TICK_MS: '100',
       // Never call the real OpenAI from tests, even if the developer has a key.
       OPENAI_API_KEY: '',
+      // Fake slow models time out quickly in tests.
+      AI_TIMEOUT_MS: '300',
     },
     // Test files share one database, so run them one at a time.
     fileParallelism: false,

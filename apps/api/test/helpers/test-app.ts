@@ -4,6 +4,7 @@ import type { App } from 'supertest/types.js';
 import { DataSource } from 'typeorm';
 import { AppModule } from '../../src/app.module.js';
 import { configureApp } from '../../src/app.setup.js';
+import { CommentaryService } from '../../src/commentary/commentary.service.js';
 
 /**
  * Boots the real AppModule with the production HTTP setup (prefix, validation,
@@ -30,6 +31,8 @@ export async function createTestApp(
 
 /** Empties every entity table, so each test starts from a clean database. */
 export async function resetDatabase(app: INestApplication): Promise<void> {
+  // Let background commentary finish first: its insert racing the TRUNCATE can deadlock.
+  await app.get(CommentaryService).idle();
   const dataSource = app.get(DataSource);
   const tables = dataSource.entityMetadatas.map((m) => `"${m.tableName}"`).join(', ');
   await dataSource.query(`TRUNCATE TABLE ${tables} RESTART IDENTITY CASCADE`);

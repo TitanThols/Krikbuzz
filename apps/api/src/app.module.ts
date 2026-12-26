@@ -8,6 +8,7 @@ import { HealthModule } from './health/health.module.js';
 import { MatchesModule } from './matches/matches.module.js';
 import { AiModule } from './ai/ai.module.js';
 import { ChatModule } from './chat/chat.module.js';
+import { CommentaryModule } from './commentary/commentary.module.js';
 import { PredictionsModule } from './predictions/predictions.module.js';
 import { RealtimeModule } from './realtime/realtime.module.js';
 import { SimulatorModule } from './simulator/simulator.module.js';
@@ -39,6 +40,7 @@ import { SimulatorModule } from './simulator/simulator.module.js';
     AiModule,
     PredictionsModule,
     ChatModule,
+    CommentaryModule,
   ],
 })
 export class AppModule {}

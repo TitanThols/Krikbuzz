@@ -611,3 +611,30 @@ Revise these before interviews.
   hash of the ball's facts (not its seq), stored in Postgres, so it also survives restarts and redeploys.
 - **Timeout:** `AI_TIMEOUT_MS` (3 s) per request. A slow or failing provider only ever means a template line or
   a template answer, never a delayed ball (see D-043).
+
+## D-043 · AI ball commentary: broadcast first, queue, cache, verify
+
+- **Ball first:** the simulator publishes the committed ball and the hub sends it before anything else.
+  `CommentaryService` only subscribes to `BallEvents`; its listener pushes the ball onto an in-memory queue
+  and returns. A slow or dead model therefore never delays a ball (tested with a model that hangs past the
+  timeout: the ball arrives in under 250 ms, the commentary later).
+- **Separate message:** `{"type":"commentary","matchId","seq","text","source"}`, sent after the ball it
+  describes. `seq` is the ball's own seq, so a client attaches the line to that ball; commentary is never
+  ordered by itself.
+- **Only the ball's facts go to the model** (`commentary-facts.ts`): position ("4.3"), event, bowler, striker,
+  batting team, runs, extras, wicket, score, target, innings/match end. No seq, run number or time, so the same
+  delivery in a later loop has the same facts.
+- **Cache:** key = sha256 of those facts. Before calling the model, look for an `llm` row with the same hash
+  in `ball_commentary` and reuse it. The 8 seeds contain 1,936 deliveries, so after about 81 minutes every ball
+  is a cache hit, also after restarts (it's in Postgres). Costs in D-042.
+- **Verification** (`ai/grounding.ts`, shared with Ask): every number in the line (digits, number words,
+  ordinals like "fifth") must be in the facts, and every capitalised word must be a name from the facts or an
+  ordinary word. Also one line, at most 200 characters. A line that fails (e.g. "his 50", "Kohli") is
+  discarded and a **template line** built only from the facts is used. All 1,936 demo template lines pass the
+  same check (unit test).
+- **Stored:** `ball_commentary (match_id, seq)` with `facts_hash`, `text` and `source` (`llm` or `template`);
+  a line reused from the cache counts as `llm`. Insert is `ON CONFLICT DO NOTHING`, so re-processing is harmless.
+- **Back-pressure:** the queue holds at most 20 balls (the oldest waiting one gets a template), and a ball
+  that waited over 10 s gets a template: late commentary is noise.
+- **Single instance:** only the instance that bowls the ball sees the event, so only the simulator leader
+  generates commentary; nothing is duplicated.
