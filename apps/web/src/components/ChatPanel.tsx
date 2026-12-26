@@ -17,7 +17,7 @@ const STICKY_PX = 48
 
 export function ChatPanel({ session, messages, historyError, send, onSend }: Props) {
   const [draft, setDraft] = useState('')
-  const list = useRef<HTMLOListElement>(null)
+  const list = useRef<HTMLDivElement>(null)
   const following = useRef(true)
   const inputId = useId()
   const counterId = useId()
@@ -41,10 +41,12 @@ export function ChatPanel({ session, messages, historyError, send, onSend }: Pro
   return (
     <section className="panel chat" aria-labelledby="chat-title">
       <h2 id="chat-title">Fan chat</h2>
-      <ol
+      {/* A focusable, labelled scroll region so keyboard users can scroll it. Deliberately not a live
+          region: a busy chat would drown out the wicket and over announcements. */}
+      <div
         ref={list}
-        className="chat-list"
-        role="log"
+        className="chat-scroll"
+        role="region"
         aria-label="Chat messages"
         tabIndex={0}
         onScroll={(e) => {
@@ -52,6 +54,7 @@ export function ChatPanel({ session, messages, historyError, send, onSend }: Pro
           following.current = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_PX
         }}
       >
+        <ol className="chat-list">
         {messages.length === 0 && (
           <li className="panel-state">{historyError ?? 'No messages yet. Say hello!'}</li>
         )}
@@ -65,7 +68,8 @@ export function ChatPanel({ session, messages, historyError, send, onSend }: Pro
             <span className="chat-text">{m.text}</span>
           </li>
         ))}
-      </ol>
+        </ol>
+      </div>
       {session ? (
         <form className="chat-form" onSubmit={handleSubmit}>
           <label htmlFor={inputId} className="sr-only">

@@ -43,6 +43,9 @@ function App() {
 
   return (
     <>
+      <a className="skip-link" href="#main">
+        Skip to the match
+      </a>
       <header className="app-header">
         <h1 className="brand">
           Krikbuzz <span>Live</span>
@@ -63,7 +66,7 @@ function App() {
       <p className="sr-only" aria-live="polite" aria-atomic="true">
         {spoken}
       </p>
-      <main className="layout">
+      <main id="main" className="layout" tabIndex={-1}>
         {snapshotState.status === 'loading' && (
           <section className="panel" aria-busy="true">
             <p className="panel-state">Loading the match…</p>
