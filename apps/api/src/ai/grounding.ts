@@ -37,7 +37,8 @@ const ORDINARY_CAPITALISED = new Set(
     'outstanding overthrows pure quick run runs shot shot! six smashed single sharp superb terrific tidy ' +
     'top wicket wide no-ball dot bye byes leg leg-bye leg-byes bowled caught lbw stumped howzat innings ' +
     'match target chase chasing end extra extras over! boundary boundaries just right left straight full ' +
-    'short good beautiful well where who how why when'
+    'short good beautiful well where who how why when here now currently still after right meanwhile ' +
+    'things stand looks looking all quite even only'
   ).split(' '),
 );
 

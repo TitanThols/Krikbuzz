@@ -87,10 +87,14 @@ export class AskService {
       ).trim();
       const numbers = result.answer.match(/\d+(?:\.\d+)?/g) ?? [];
       const verdict = checkGrounded(text, { numbers, names: result.names });
-      if (text && text.length <= MAX_ANSWER_LENGTH && !/[\r\n]/.test(text) && verdict.ok) {
+      // Nothing invented (above), and nothing dropped: every fact of the answer is still there.
+      const said = new Set(text.match(/\d+(?:\.\d+)?/g) ?? []);
+      const dropped = numbers.filter((n) => !said.has(n));
+      if (text && text.length <= MAX_ANSWER_LENGTH && !/[\r\n]/.test(text) && verdict.ok && dropped.length === 0) {
         return { answer: text, source: 'llm' };
       }
-      this.logger.log(`Model wording rejected (${verdict.ok ? 'format' : verdict.reason}); using the template`);
+      const why = !verdict.ok ? verdict.reason : dropped.length > 0 ? `dropped ${dropped.join(', ')}` : 'format';
+      this.logger.log(`Model wording rejected (${why}); using the template`);
     } catch (err) {
       this.logger.warn(`Model wording failed (${(err as Error).message}); using the template`);
     }
