@@ -109,6 +109,8 @@ export function useMatch(matchId: string) {
     view,
     balls: snapshot ? feed.balls : (offline?.balls ?? []),
     status: offline ? ('offline' as const) : status,
+    /** The full snapshot for the scorecard tab: live, or the saved copy while offline. */
+    scorecard: snapshot ?? offline?.snapshot ?? null,
     /** When the saved scorecard on show was saved; null while live data is loading or shown. */
     offlineSince: offline?.savedAt ?? null,
     feedError,

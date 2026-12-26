@@ -456,6 +456,8 @@ Revise these before interviews.
 
 ## D-034 · Visual direction: Floodlights
 
+_Superseded on 26 Dec by D-047 (the layout and contrast rules carry over; the palette and fonts changed)._
+
 - **Chosen by the owner (25 Dec)** from three proposals (Floodlights, Scorebook, Ticker).
 - **Look:** a night match under stadium lights. Deep navy (`#0b1426`), big monospace tabular digits for
   the score, amber for boundaries, red for wickets, green for "live". A light theme follows the OS setting.
@@ -695,4 +697,28 @@ Revise these before interviews.
 - **Privacy:** in Chrome, recognition runs on Google's speech service, so the audio leaves the device. The
   button only starts after a click, the browser asks for microphone permission, and typing always works.
 - **Failures** (permission denied, no speech, no network) show a plain message that offers typing instead.
+
+## D-047 · Redesign: broadcast match centre
+
+- **Decision (26 Dec, owner request):** restyle the web app after a design reference the owner supplied
+  (a lime-on-dark broadcast layout). Same data and API; only the presentation changed.
+- **Layout:** a match hero (both teams, big scores, who is at the crease, and a chase or innings
+  tracker), then tabs for Commentary, Scorecard, Leaderboard and Fan chat, with a "Play along" sidebar
+  (Predict the next over, Ask the match, Top fans). On phones the sidebar drops below the tabs.
+- **Tabs follow the WAI-ARIA tabs pattern** (`components/Tabs.tsx`): `role="tablist"`/`tab`/`tabpanel`,
+  one tab stop with arrow keys, Home and End. Every panel stays mounted (`hidden` when inactive), so chat
+  and leaderboard keep receiving live messages while another tab is open.
+- **New Scorecard tab** built only from the snapshot's `innings` (batting and bowling tables). The browser
+  still computes no cricket statistics except the extras line (innings runs minus the batters' runs). It
+  reloads the snapshot at the end of each over while the tab is open.
+- **Dark only** (`color-scheme: dark`): the broadcast look is the design. Contrast is noted in
+  `index.css`; the lowest text pair is 5.1:1 (AA needs 4.5:1). Colour is still never the only signal.
+- **Fonts are bundled, not fetched:** Barlow Condensed (headings, scores) and Inter (text), both under the
+  SIL Open Font License, installed from npm (`@fontsource`) and built into `/assets/`. No third-party font
+  request, and the offline scorecard (D-045) keeps its fonts. This replaces D-034's system fonts.
+- **No copied branding:** the reference showed real franchise logos. The demo's teams are fictional, so
+  each gets a generic shield crest with its initials and a colour picked deterministically from the team
+  id (`match/team-style.ts`, never the same as the opponent's).
+- **Checked** with axe-core at 360px and 1280px (no violations), a keyboard Tab walk, arrow-key tab
+  switching, and the offline test from D-045 against the new page.
 

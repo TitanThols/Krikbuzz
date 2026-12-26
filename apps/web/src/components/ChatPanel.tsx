@@ -3,6 +3,7 @@ import { CHAT_MAX_LENGTH, type ChatMessage } from '../api/types.ts'
 import type { Session } from '../auth/session.ts'
 import { chatTime } from '../chat/chat-state.ts'
 import type { ChatSendState } from '../chat/useChat.ts'
+import { ChatIcon, SendIcon } from './icons.tsx'
 
 interface Props {
   session: Session | null
@@ -39,8 +40,18 @@ export function ChatPanel({ session, messages, historyError, send, onSend }: Pro
   }
 
   return (
-    <section className="panel chat" aria-labelledby="chat-title">
-      <h2 id="chat-title">Fan chat</h2>
+    <section className="card chat" aria-labelledby="chat-title">
+      <header className="card-head">
+        <span className="icon-tile" aria-hidden="true">
+          <ChatIcon />
+        </span>
+        <div>
+          <h2 id="chat-title" className="card-title">
+            Fan chat
+          </h2>
+          <p className="card-sub">Keep it friendly: messages are moderated.</p>
+        </div>
+      </header>
       {/* A focusable, labelled scroll region so keyboard users can scroll it. Deliberately not a live
           region: a busy chat would drown out the wicket and over announcements. */}
       <div
@@ -85,15 +96,15 @@ export function ChatPanel({ session, messages, historyError, send, onSend }: Pro
             aria-describedby={counterId}
             disabled={sending}
           />
-          <button type="submit" disabled={!trimmed || sending}>
-            {sending ? 'Sending…' : 'Send'}
+          <button type="submit" className="send" disabled={!trimmed || sending} aria-label={sending ? 'Sending' : 'Send'}>
+            <SendIcon />
           </button>
           <span id={counterId} className="chat-counter" aria-live="off">
             {draft.length}/{CHAT_MAX_LENGTH}
           </span>
         </form>
       ) : (
-        <p className="panel-state">Log in (in the predictions panel) to chat.</p>
+        <p className="panel-state">Log in from the Predict the next over card to chat.</p>
       )}
       {session && send.status === 'error' && (
         <p className="panel-state error" role="alert">

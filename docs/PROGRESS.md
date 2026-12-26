@@ -6,8 +6,9 @@ _Read this first at the start of every session._
 
 - **Current PR:** PR 11: offline scorecard and voice input (branch `feat/offline-voice`, stacked on PR 12's
   `feat/polish-docs`, which is stacked on PR 10's `feat/ai-commentary`)
-- **Current step:** all planned PRs are complete (PR 10: 5 commits, PR 12: 5, PR 11: 2). Waiting for the
-  owner to push, merge and deploy. Then the live checks and the mock interview.
+- **Current step:** all planned PRs are complete (PR 10: 5 commits, PR 12: 5, PR 11: 2), plus the UI
+  redesign the owner asked for (branch `feat/ui-redesign`, stacked on PR 11). Waiting for the owner to
+  push, merge and deploy. Then the live checks and the mock interview.
 - **On schedule?** **Yes.** Everything planned for 26 Dec is done, including the optional PR 11.
 - **Deployment:** not deployed yet. The owner deploys to Render (`chore/render-free-tier`), sets
   `OPENAI_API_KEY`, then runs `npm run contract-check` and `npm run load-test` against the live URL.
@@ -127,9 +128,14 @@ Never cut tests for realtime, predictions or auth.
   with an offline banner and automatic recovery; manifest and icons; D-045)
 - `feat(ask): add voice input` (Web Speech API where available; fills the box, the fan presses Ask; D-046)
 
+## Completed in the UI redesign (owner request)
+
+- `feat(ui): redesign the match centre` (broadcast layout from the owner's reference: match hero with
+  crests and chase tracker, ARIA tabs, new Scorecard tab, Top fans, bundled OFL fonts; D-047)
+
 ## Next planned steps
 
-26 Dec: the owner pushes and merges PRs 10, 12 and 11 (in that order), deploys, and runs
+26 Dec: the owner pushes and merges PRs 10, 12, 11 and the redesign (in that order), deploys, and runs
 `npm run contract-check` and `npm run load-test` against the live URL; then the mock interview.
 
 ## Open questions

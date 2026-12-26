@@ -113,7 +113,8 @@ check comparing entities with migrations (D-020, D-021).
 - `useMatch` loads a snapshot and the recent balls, then follows the socket (`feed/connection.ts`:
   states Live / Reconnecting / Offline). Other message types (leaderboard, chat, commentary) arrive
   through `onEvent`.
-- Panels: Scoreboard, Predictions, Leaderboard, Ask the match, Fan chat, Ball by ball. Each panel has
+- Layout (D-047): a match hero (scores, crease, chase tracker), tabs for Commentary, Scorecard,
+  Leaderboard and Fan chat, and a sidebar with Predictions, Ask the match and Top fans. Each panel has
   loading, empty and error states.
 - Accessibility: skip link, visible focus, labelled inputs, a polite live region for wickets and over
   endings, and reduced motion. Checked with axe-core at 360px and 1280px.
