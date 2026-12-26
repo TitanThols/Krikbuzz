@@ -17,7 +17,12 @@
  *             clocks agreeing: run on an NTP-synced machine. `spread` (last − first
  *             arrival of the same ball across clients) needs no clock agreement.
  * Exits with 1 if anything is missing, duplicated, out of order, or slower than 1 s.
+ *
+ * Scaling runs (measured numbers are in docs/PERFORMANCE.md):
+ *   --batch 500     open connections 500 at a time, like fans arriving, not one burst
+ *   --pid <pid>     local runs only: sample that server process's memory (RSS) and CPU with `ps`
  */
+import { execFileSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 
 interface BallMsg {
@@ -43,6 +48,8 @@ const { values } = parseArgs({
     duration: { type: 'string', default: '60' },
     match: { type: 'string', default: 'demo' },
     'max-latency': { type: 'string', default: '1000' },
+    batch: { type: 'string', default: '0' },
+    pid: { type: 'string' },
   },
 });
 const httpBase = values.url.replace(/\/$/, '');
@@ -67,7 +74,13 @@ function connect(id: number, since: number, arrivals: Map<number, number[]>): Pr
   return new Promise((resolve) => {
     const stats: ClientStats = { id, seqs: [], latencies: [], connectedAt: 0, error: null, closedEarly: false };
     const socket = new WebSocket(`${wsBase}/ws?matchId=${values.match}&since=${since}`);
+    // A handshake that never completes counts as a failed connection instead of hanging the run.
+    const timeout = setTimeout(() => {
+      stats.error ??= 'connect timeout';
+      resolve({ stats, socket });
+    }, 10_000);
     socket.addEventListener('open', () => {
+      clearTimeout(timeout);
       stats.connectedAt = Date.now();
       resolve({ stats, socket });
     });
@@ -83,6 +96,7 @@ function connect(id: number, since: number, arrivals: Map<number, number[]>): Pr
       arrivals.set(msg.seq, times);
     });
     socket.addEventListener('error', () => {
+      clearTimeout(timeout);
       stats.error ??= 'socket error';
       resolve({ stats, socket });
     });
@@ -94,19 +108,50 @@ function connect(id: number, since: number, arrivals: Map<number, number[]>): Pr
 
 let stopping = false;
 
+/** Server memory (MB) and total CPU time used so far (s), from `ps`, for --pid runs on the same machine. */
+function sampleServer(): { rssMb: number; cpuSec: number } | null {
+  if (!values.pid) return null;
+  const [rss, time] = execFileSync('ps', ['-o', 'rss=,time=', '-p', values.pid], { encoding: 'utf8' }).trim().split(/\s+/);
+  // time is [[hh:]mm:]ss.cc
+  const cpuSec = time.split(':').reduce((total, part) => total * 60 + Number(part), 0);
+  return { rssMb: Math.round(Number(rss) / 1024), cpuSec };
+}
+
+/** Opens every connection, `batch` at a time (0 = all at once). */
+async function connectAll(since: number, arrivals: Map<number, number[]>) {
+  const batch = Number(values.batch) || clientCount;
+  const all: Awaited<ReturnType<typeof connect>>[] = [];
+  for (let start = 0; start < clientCount; start += batch) {
+    const size = Math.min(batch, clientCount - start);
+    all.push(...(await Promise.all(Array.from({ length: size }, (_, i) => connect(start + i + 1, since, arrivals)))));
+  }
+  return all;
+}
+
 async function main(): Promise<void> {
   const since = await startSeq();
   console.log(`Connecting ${clientCount} clients to ${wsBase}/ws (match ${values.match}, since=${since})…`);
   const arrivals = new Map<number, number[]>();
-  const connections = await Promise.all(
-    Array.from({ length: clientCount }, (_, i) => connect(i + 1, since, arrivals)),
-  );
+  const idle = sampleServer();
+  const connectStart = Date.now();
+  const connections = await connectAll(since, arrivals);
+  const connectMs = Date.now() - connectStart;
   const failed = connections.filter((c) => c.stats.error !== null).length;
-  console.log(`${clientCount - failed} connected, ${failed} failed. Listening for ${durationMs / 1000}s…`);
+  const connected = sampleServer();
+  console.log(`${clientCount - failed} connected in ${connectMs} ms, ${failed} failed. Listening for ${durationMs / 1000}s…`);
 
+  // Sample the server's memory every 2 s while balls flow, keeping the peak.
+  let peakRssMb = connected?.rssMb ?? 0;
+  const sampler = values.pid
+    ? setInterval(() => (peakRssMb = Math.max(peakRssMb, sampleServer()?.rssMb ?? 0)), 2000)
+    : null;
   await new Promise((resolve) => setTimeout(resolve, durationMs));
+  if (sampler) clearInterval(sampler);
+  const listened = sampleServer();
   // The window closes now; give balls already in flight a moment to land everywhere.
-  const lastExpected = Math.max(since, ...connections.flatMap((c) => c.stats.seqs));
+  // A loop, not Math.max(...seqs): spreading 10,000 clients × their seqs overflows the call stack.
+  let lastExpected = since;
+  for (const c of connections) for (const seq of c.stats.seqs) if (seq > lastExpected) lastExpected = seq;
   await new Promise((resolve) => setTimeout(resolve, 1500));
   stopping = true;
   for (const { socket } of connections) socket.close();
@@ -133,7 +178,7 @@ async function main(): Promise<void> {
   allLatencies.sort((a, b) => a - b);
   const spreads = [...arrivals.entries()]
     .filter(([seq]) => seq <= lastExpected)
-    .map(([, times]) => Math.max(...times) - Math.min(...times))
+    .map(([, times]) => times.reduce((a, b) => Math.max(a, b)) - times.reduce((a, b) => Math.min(a, b)))
     .sort((a, b) => a - b);
 
   const p50 = percentile(allLatencies, 50);
@@ -148,6 +193,13 @@ async function main(): Promise<void> {
   console.log(`  ordering errors  ${order}`);
   console.log(`  latency (ms)     p50 ${p50}  p95 ${p95}  max ${max}`);
   console.log(`  spread (ms)      p50 ${percentile(spreads, 50)}  max ${spreads.at(-1) ?? NaN}`);
+  console.log(`  connect (ms)     ${connectMs} for all clients`);
+  if (idle && connected && listened) {
+    const perClientKb = Math.round(((connected.rssMb - idle.rssMb) * 1024) / Math.max(1, clientCount - failed));
+    const cpuPct = Math.round(((listened.cpuSec - connected.cpuSec) / (durationMs / 1000)) * 1000) / 10;
+    console.log(`  server RSS (MB)  idle ${idle.rssMb}  connected ${connected.rssMb}  peak ${peakRssMb}  (~${perClientKb} KB/client)`);
+    console.log(`  server CPU       ${cpuPct}% of one core while listening (connecting excluded)`);
+  }
 
   const ok = failed === 0 && expected.length > 0 && missing === 0 && dupes === 0 && order === 0 && max <= maxLatencyMs;
   console.log(ok ? '\nPASS' : `\nFAIL (needs: all connected, ≥1 ball, nothing missing/duplicated/out of order, max ≤ ${maxLatencyMs} ms)`);
@@ -156,5 +208,6 @@ async function main(): Promise<void> {
 
 main().catch((err: unknown) => {
   console.error(err);
-  process.exitCode = 1;
+  // Exit outright: open sockets would otherwise keep the process alive.
+  process.exit(1);
 });

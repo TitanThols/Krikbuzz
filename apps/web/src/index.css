@@ -71,6 +71,22 @@ body {
   }
 }
 
+/* Skip link: hidden until focused, then shown at the top left. */
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -4rem;
+  z-index: 10;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: var(--amber);
+  color: var(--bg);
+  font-weight: 700;
+  text-decoration: none;
+}
+.skip-link:focus {
+  top: 0.75rem;
+}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -547,13 +563,18 @@ button:disabled {
 }
 
 /* Fan chat */
-.chat-list {
-  list-style: none;
+.chat-scroll {
   margin: 0 0 0.75rem;
   padding: 0 0.25rem 0 0;
   height: 18rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  border-radius: 10px;
+}
+.chat-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 0.5rem;
@@ -680,4 +701,9 @@ button:disabled {
 }
 .answer-a {
   overflow-wrap: anywhere;
+}
+
+/* The skip link's target: focus lands here so the next Tab continues inside the page, no outline on the whole layout. */
+#main:focus {
+  outline: none;
 }

@@ -4,13 +4,13 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 10: AI commentary and Ask the match (branch `feat/ai-commentary`, from `main` after PR 9)
-- **Current step:** PR 10 complete (5 commits). Next: PR 12 (accessibility, docs, final contract and
-  performance tests), then PR 11 (PWA) if time remains.
-- **On schedule?** **Tight, last day.** PRs 1–9 are merged. PR 10 was done on 26 Dec as planned. PR 11
-  (PWA/voice) is the first to cut if PR 12 runs long.
-- **Deployment:** not deployed yet. The owner deploys to Render free tier (`chore/render-free-tier`), sets
-  `OPENAI_API_KEY`, then runs the live load test.
+- **Current PR:** PR 12: accessibility, docs, final contract and performance tests (branch
+  `feat/polish-docs`, stacked on PR 10's `feat/ai-commentary`)
+- **Current step:** PR 12 complete (5 commits). PR 11 (offline scorecard) next, only if time remains.
+- **On schedule?** **Yes, for the required work.** PRs 1–10 and 12 are done on 26 Dec. PR 11 (PWA,
+  voice) is optional and was planned as the first thing to cut.
+- **Deployment:** not deployed yet. The owner deploys to Render (`chore/render-free-tier`), sets
+  `OPENAI_API_KEY`, then runs `npm run contract-check` and `npm run load-test` against the live URL.
 
 ## Revised plan
 
@@ -19,7 +19,7 @@ _Read this first at the start of every session._
 | 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
 | 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
 | 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · ~~PR 9~~ (chat + moderation) · deploy + live load test (owner) |
-| 26 Dec | ~~PR 10~~ (AI commentary + Ask) · PR 12 (a11y, docs, final tests) · PR 11 (PWA/voice) only if time remains |
+| 26 Dec | ~~PR 10~~ (AI commentary + Ask) · ~~PR 12~~ (a11y, docs, final tests) · PR 11 (PWA/voice) only if time remains |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
 Never cut tests for realtime, predictions or auth.
@@ -109,10 +109,22 @@ Never cut tests for realtime, predictions or auth.
   misbehaving model; rewordings must keep every number)
 - `feat(ui): add commentary and Ask the match` (commentary under each ball, Ask panel; checked at 360 px)
 
+## Completed in PR 12
+
+- `feat(a11y): improve accessibility` (axe-core audit at 360/1280 px: chat region fixed, skip link;
+  keyboard walk verified; no violations remain)
+- `test(e2e): verify API contract` (one suite for the graders' table; `scripts/contract-check.ts` for
+  the live link)
+- `test(perf): verify live WebSocket performance` (10,000 clients on one instance; burst test; a crash
+  in the load test fixed; 1,000 clients in CI; `docs/PERFORMANCE.md`)
+- `docs(project): add architecture documentation` (`docs/ARCHITECTURE.md`, README)
+- `docs(project): complete walkthrough documentation` (question 3 with measurements; sections for
+  accessibility and the contract/performance checks)
+
 ## Next planned steps
 
-26 Dec: PR 12 (accessibility, architecture and walkthrough docs, contract and performance tests), then
-PR 11 (offline scorecard) if time remains. Mock interview at the end.
+26 Dec: PR 11 (offline scorecard) if time remains; the owner deploys and runs the live checks; mock
+interview at the end.
 
 ## Open questions
 
@@ -126,12 +138,11 @@ PR 11 (offline scorecard) if time remains. Mock interview at the end.
 
 ## Testing status
 
-- API unit: 261 tests (adds the OpenAI provider, grounding check, commentary facts and templates for all
-  1,936 demo balls, Ask query schema and keyword rules, shared rate limiters).
-- API integration/contract: 210 tests (adds commentary, Ask the match, and the guardrail suite with the
-  22-question evaluation file and prompt injection).
-- Web unit: 45 tests (adds commentary state).
-- Load test (local, 50 clients, 60 s): PASS (p50 7 ms, p95 11 ms). Live-link run pending (owner deploys).
+- API unit: 261 tests. API integration/contract: 226 tests (adds the graders' contract suite and the
+  1,000-client WebSocket case). Web unit: 45 tests.
+- Load test (local): 50 clients p95 11 ms; 10,000 clients p95 152 ms, nothing missing, ~21 KB per socket
+  (`docs/PERFORMANCE.md`). Live-link run pending (owner deploys).
+- Accessibility: axe-core reports no violations at 360 px and 1280 px.
 - CI green on `main` after PR 9.
 
 ## Deployment status

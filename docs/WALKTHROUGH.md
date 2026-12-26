@@ -332,6 +332,27 @@ Updated as each part lands.
   region. Shown only after logging in, because the endpoint needs a token.
 - Tests: `commentary-state.test.ts`.
 
+## Contract and performance checks
+
+- `test/contract.e2e-spec.ts`: the graders' endpoint table, in order, against the real app: exact
+  request and response shapes, 401s on writes, the socket's `type`/`seq`, replay after a reconnect.
+- `scripts/contract-check.ts` (`npm run contract-check -- --url …`): the same checks against a running
+  deployment, plus the Kohli injection. Admin credentials come only from the environment.
+- `scripts/load-test.ts`: N clients (`--batch` ramps connections, `--pid` samples server memory and CPU
+  locally). `test/ws-load.e2e-spec.ts` runs it in CI at 50 and 1,000 clients.
+- `scripts/burst-test.ts`: signup and prediction-burst throughput (local only).
+
+## Web app: accessibility
+
+- `App.tsx`: a "Skip to the match" link to `<main id="main">`; a polite `aria-live` region that speaks
+  wickets and over endings only (`announcement()` in `feed/feed-state.ts`); `ConnectionBadge` is `role="status"`.
+- `index.css`: a 3px `:focus-visible` ring on everything focusable; `prefers-reduced-motion` turns off
+  animations; touch targets are at least 36px.
+- Chat is a labelled, focusable scroll region, deliberately not a live region, so a busy chat can't
+  drown out the wicket announcements. Every input has a label.
+- Checked with axe-core (WCAG 2.2 AA + best practice) at 360px and 1280px: no violations. A
+  keyboard-only Tab walk reaches every control in visual order.
+
 ## Local database
 
 - `docker-compose.yml`: one `postgres:17-alpine` service on `127.0.0.1:5433`. The healthcheck runs
@@ -397,4 +418,35 @@ The model never produces a number the fan sees unless the database produced it f
 
 ### 3. What breaks first at 100,000 fans?
 
-_TBD after PR 6 load tests, using real measurements._
+Measured on one instance (`docs/PERFORMANCE.md`, `scripts/load-test.ts`, `scripts/burst-test.ts`):
+10,000 WebSocket clients got every ball once and in order, with p95 152 ms. Each socket cost about
+21 KB and the server used 8.6% of a core. Predictions ran at about 500/s and signups at about 93/s.
+
+- **WebSocket architecture:** one Node process. `RealtimeHub` keeps a `Set` of sockets per match,
+  serialises each message once, and writes it to every socket. A socket whose send buffer passes the
+  limit is disconnected (it reconnects and replays from `since`), and a 30 s ping drops dead ones. Fan-out uses no database: one ball
+  costs one insert, however many fans are watching.
+- **What breaks first, in order:**
+  1. **Prediction bursts.** Each prediction locks the match row to check the window exactly
+     (`predictions.service.ts`, D-038). That ran at about 500/s, so if 10% of 100,000 fans predict in
+     the ~15 s between overs, the queue takes about 20 s. The simulator's ball transaction waits on the
+     same lock, so balls would be late too. Fix: check the window against the current over held in
+     memory, or a small `predictions_open` row, and insert without `FOR UPDATE`. The unique constraint
+     already stops duplicates.
+  2. **Memory.** 100,000 sockets × 21 KB ≈ 2.1 GB plus about 130 MB base. The 512 MB instance tops
+     out around 15,000–18,000 sockets.
+  3. **Fan-out CPU on one thread.** About 11 µs per frame × 2 frames (ball + commentary) × 100,000 ≈
+     2.2 s of a fast core per ball, which arrives every 2.5 s. Chat is worse: it costs O(messages × fans),
+     so 10 messages/s means 1,000,000 frames/s.
+  4. **Network.** About 707 bytes per ball per fan ≈ 28 MB/s (≈ 230 Mbit/s) of egress.
+  5. **Login storms.** argon2id signup/login runs at about 93/s (19 MiB per hash). Tokens are kept in
+     the browser, so only new or logged-out fans hash.
+- **Database load:** steady state is light: one insert per ball, one settle per over, and chat inserts.
+  The risk is a **reconnect storm** after a deploy: every socket replays from `since`, one indexed range
+  query each, in batches of 1,000. The browser's backoff with jitter spreads them out; at larger scale,
+  replay recent balls from an in-memory ring buffer instead of Postgres.
+- **Scaling strategy:** (1) take predictions off the row lock; (2) run N instances behind the load
+  balancer with Redis pub/sub so every hub gets every ball (the advisory lock already keeps a single
+  simulator); (3) slow mode or sampling for chat at high volume; (4) a CDN for public GETs and the
+  static app, and permessage-deflate to cut egress. Sticky sessions aren't needed, because a reconnect
+  to any instance replays from `since`.
