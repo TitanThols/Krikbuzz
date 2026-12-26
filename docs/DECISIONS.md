@@ -658,10 +658,41 @@ Revise these before interviews.
   5. **Answer:** a template filled with the results: always correct.
   6. **Optional rewording:** the model may reword *our* answer (it never sees the fan's question at this step).
      The rewording is accepted only if every number and name in it appears in the template answer
-     (`checkGrounded`, shared with commentary); otherwise the template is returned.
+     (`checkGrounded`, shared with commentary) and it still contains every number of the template (added
+     26 Dec after the guardrail tests: a rewording that drops the facts is no answer); otherwise the
+     template is returned.
 - **Refusals:** unsupported questions, unknown players and missing data get a polite answer that lists what can
   be asked. Refusals are never reworded.
 - **Response:** `200 {answer, query, source}`: `answer` is the contract; `query` shows what the question became;
   `source` says who wrote the wording (`llm` or `template`). The numbers always come from Postgres.
 - **Overs:** fans count overs from 1 ("over 5" is the fifth); storage is zero-based (D-004), so the executor
   queries `over - 1`.
+
+## D-045 · Offline scorecard (PWA)
+
+- **Decision (26 Dec, optional PR 11):** a hand-written service worker (`apps/web/public/sw.js`) and a web
+  app manifest, with no PWA plugin or new dependency.
+- **The shell is cached, match data is not.** On install the worker fetches `/`, reads the hashed
+  `/assets/…` file names from it and caches them with the icons. Navigations are network-first (a deploy
+  shows up at once; the cached page only when the network fails), and `/assets/` is cache-first because
+  hashed names never change. `/api/*` and `/ws` always go to the network, so a cached response can never
+  pass for live data.
+- **The last scorecard is kept by the page**, not the worker: `offline/saved-match.ts` writes the snapshot
+  and the newest 30 balls to localStorage on every ball (about 20 KB). If the snapshot can't load, the page
+  shows that copy with an "offline, saved at …" banner and the Offline badge, retries on the browser's
+  `online` event and every 15 s, and goes live again without a reload.
+- **Production builds only:** in development the worker would cache Vite's modules.
+- **Verified** in headless Chrome by killing the server: the page loaded from the cache, showed the saved
+  scorecard and 30 feed rows, and switched back to Live when the server returned.
+
+## D-046 · Voice input for Ask the match
+
+- **Decision (26 Dec, optional PR 11):** a microphone button in the Ask panel using the browser's Web Speech
+  API (`SpeechRecognition` / `webkitSpeechRecognition`), shown only where it exists. No library, no server
+  audio handling.
+- **The words fill the box; the fan presses Ask.** A misheard question is never sent by itself, and the
+  question then goes through exactly the same pipeline and guardrails as a typed one (D-044).
+- **Privacy:** in Chrome, recognition runs on Google's speech service, so the audio leaves the device. The
+  button only starts after a click, the browser asks for microphone permission, and typing always works.
+- **Failures** (permission denied, no speech, no network) show a plain message that offers typing instead.
+

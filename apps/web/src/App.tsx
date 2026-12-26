@@ -72,7 +72,21 @@ function App() {
             <p className="panel-state">Loading the match…</p>
           </section>
         )}
-        {snapshotState.status === 'error' && (
+        {match.offlineSince !== null && (
+          <section className="panel offline-banner" role="status">
+            <p>
+              You’re offline. This is the scorecard saved at{' '}
+              <time dateTime={new Date(match.offlineSince).toISOString()}>
+                {new Date(match.offlineSince).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </time>
+              . It goes live again as soon as the connection is back.
+            </p>
+            <button type="button" onClick={match.reload}>
+              Try again
+            </button>
+          </section>
+        )}
+        {snapshotState.status === 'error' && !view && (
           <section className="panel" role="alert">
             <p className="panel-state error">{snapshotState.message}</p>
             <button type="button" onClick={match.reload}>

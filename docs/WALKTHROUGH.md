@@ -332,6 +332,27 @@ Updated as each part lands.
   region. Shown only after logging in, because the endpoint needs a token.
 - Tests: `commentary-state.test.ts`.
 
+## Web app: offline scorecard (PWA)
+
+- `public/sw.js` (registered in `main.tsx`, production builds only): on install it caches `/`, the hashed
+  `/assets/…` files named in it, the manifest and the icons. Navigations are network-first with the
+  cached page as the fallback; `/assets/` is cache-first; `/api/*` and `/ws` are never cached (D-045).
+- `offline/saved-match.ts`: `saveMatch()` keeps the snapshot and the newest 30 balls in localStorage;
+  `loadSavedMatch()` ignores anything malformed or for another match.
+- `useMatch`: saves on every ball; if the snapshot fails and a saved copy exists, it shows that copy
+  (`offlineSince`, status `offline`), then retries on `online` and every 15 s. `App.tsx` shows the
+  "You're offline…" banner with a Try again button.
+- `public/manifest.webmanifest` + `icon.svg`/`icon-192.png`/`icon-512.png`: installable on phones.
+- Tests: `saved-match.test.ts`.
+
+## Web app: voice input for Ask
+
+- `ask/speech.ts`: `speechRecognition()` finds the standard or webkit-prefixed constructor (or null);
+  `speechErrorMessage()` turns error codes into plain words.
+- `components/AskPanel.tsx`: the mic button appears only when recognition exists, has `aria-pressed`
+  while listening, and puts the transcript in the input; the fan still presses Ask (D-046).
+- Tests: `speech.test.ts`.
+
 ## Contract and performance checks
 
 - `test/contract.e2e-spec.ts`: the graders' endpoint table, in order, against the real app: exact
