@@ -345,6 +345,14 @@ Updated as each part lands.
 - `public/manifest.webmanifest` + `icon.svg`/`icon-192.png`/`icon-512.png`: installable on phones.
 - Tests: `saved-match.test.ts`.
 
+## Web app: voice input for Ask
+
+- `ask/speech.ts`: `speechRecognition()` finds the standard or webkit-prefixed constructor (or null);
+  `speechErrorMessage()` turns error codes into plain words.
+- `components/AskPanel.tsx`: the mic button appears only when recognition exists, has `aria-pressed`
+  while listening, and puts the transcript in the input; the fan still presses Ask (D-046).
+- Tests: `speech.test.ts`.
+
 ## Contract and performance checks
 
 - `test/contract.e2e-spec.ts`: the graders' endpoint table, in order, against the real app: exact

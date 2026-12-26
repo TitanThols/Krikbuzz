@@ -4,11 +4,11 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 12: accessibility, docs, final contract and performance tests (branch
-  `feat/polish-docs`, stacked on PR 10's `feat/ai-commentary`)
-- **Current step:** PR 12 complete (5 commits). PR 11 (offline scorecard) next, only if time remains.
-- **On schedule?** **Yes, for the required work.** PRs 1–10 and 12 are done on 26 Dec. PR 11 (PWA,
-  voice) is optional and was planned as the first thing to cut.
+- **Current PR:** PR 11: offline scorecard and voice input (branch `feat/offline-voice`, stacked on PR 12's
+  `feat/polish-docs`, which is stacked on PR 10's `feat/ai-commentary`)
+- **Current step:** all planned PRs are complete (PR 10: 5 commits, PR 12: 5, PR 11: 2). Waiting for the
+  owner to push, merge and deploy. Then the live checks and the mock interview.
+- **On schedule?** **Yes.** Everything planned for 26 Dec is done, including the optional PR 11.
 - **Deployment:** not deployed yet. The owner deploys to Render (`chore/render-free-tier`), sets
   `OPENAI_API_KEY`, then runs `npm run contract-check` and `npm run load-test` against the live URL.
 
@@ -19,7 +19,7 @@ _Read this first at the start of every session._
 | 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
 | 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
 | 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · ~~PR 9~~ (chat + moderation) · deploy + live load test (owner) |
-| 26 Dec | ~~PR 10~~ (AI commentary + Ask) · ~~PR 12~~ (a11y, docs, final tests) · PR 11 (PWA/voice) only if time remains |
+| 26 Dec | ~~PR 10~~ (AI commentary + Ask) · ~~PR 12~~ (a11y, docs, final tests) · ~~PR 11~~ (offline scorecard, voice) |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
 Never cut tests for realtime, predictions or auth.
@@ -121,10 +121,16 @@ Never cut tests for realtime, predictions or auth.
 - `docs(project): complete walkthrough documentation` (question 3 with measurements; sections for
   accessibility and the contract/performance checks)
 
+## Completed in PR 11 (optional)
+
+- `feat(pwa): add offline scorecard` (service worker for the app shell; last scorecard in localStorage
+  with an offline banner and automatic recovery; manifest and icons; D-045)
+- `feat(ask): add voice input` (Web Speech API where available; fills the box, the fan presses Ask; D-046)
+
 ## Next planned steps
 
-26 Dec: PR 11 (offline scorecard) if time remains; the owner deploys and runs the live checks; mock
-interview at the end.
+26 Dec: the owner pushes and merges PRs 10, 12 and 11 (in that order), deploys, and runs
+`npm run contract-check` and `npm run load-test` against the live URL; then the mock interview.
 
 ## Open questions
 
@@ -139,7 +145,7 @@ interview at the end.
 ## Testing status
 
 - API unit: 261 tests. API integration/contract: 226 tests (adds the graders' contract suite and the
-  1,000-client WebSocket case). Web unit: 45 tests.
+  1,000-client WebSocket case). Web unit: 50 tests (adds the saved scorecard and voice input).
 - Load test (local): 50 clients p95 11 ms; 10,000 clients p95 152 ms, nothing missing, ~21 KB per socket
   (`docs/PERFORMANCE.md`). Live-link run pending (owner deploys).
 - Accessibility: axe-core reports no violations at 360 px and 1280 px.

@@ -685,3 +685,14 @@ Revise these before interviews.
 - **Verified** in headless Chrome by killing the server: the page loaded from the cache, showed the saved
   scorecard and 30 feed rows, and switched back to Live when the server returned.
 
+## D-046 · Voice input for Ask the match
+
+- **Decision (26 Dec, optional PR 11):** a microphone button in the Ask panel using the browser's Web Speech
+  API (`SpeechRecognition` / `webkitSpeechRecognition`), shown only where it exists. No library, no server
+  audio handling.
+- **The words fill the box; the fan presses Ask.** A misheard question is never sent by itself, and the
+  question then goes through exactly the same pipeline and guardrails as a typed one (D-044).
+- **Privacy:** in Chrome, recognition runs on Google's speech service, so the audio leaves the device. The
+  button only starts after a click, the browser asks for microphone permission, and typing always works.
+- **Failures** (permission denied, no speech, no network) show a plain message that offers typing instead.
+
