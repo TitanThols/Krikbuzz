@@ -5,11 +5,15 @@ import { SimulatorService } from '../src/simulator/simulator.service.js';
 import { createTestApp, resetDatabase } from './helpers/test-app.js';
 import { listen, TestFeedClient } from './helpers/ws-client.js';
 
-const CLIENTS = 50;
-const BALLS = 20;
-
-/** The 50-client requirement as a repeatable test (scripts/load-test.ts does it on a live link). */
-describe('WS with 50 clients (integration)', () => {
+/**
+ * The 50-client requirement as a repeatable test, and the same check at 1,000 clients (20 times the
+ * requirement) so a fan-out regression shows up in CI. scripts/load-test.ts does it on a live link;
+ * docs/PERFORMANCE.md has the measured numbers up to 10,000 clients.
+ */
+describe.each([
+  { CLIENTS: 50, BALLS: 20 },
+  { CLIENTS: 1000, BALLS: 5 },
+])('WS with $CLIENTS clients (integration)', ({ CLIENTS, BALLS }) => {
   let app: INestApplication<App>;
 
   beforeAll(async () => {
