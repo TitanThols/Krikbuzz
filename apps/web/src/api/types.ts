@@ -159,3 +159,23 @@ export interface ChatMessage {
   text: string
   ts: number
 }
+
+// AI commentary and Ask the match (apps/api/src/commentary, src/ask).
+
+export interface CommentaryMessage {
+  type: 'commentary'
+  matchId: string
+  /** The seq of the ball this line describes. */
+  seq: number
+  text: string
+  /** 'llm': written by the model and checked against the ball's facts; 'template': built from the facts. */
+  source: 'llm' | 'template'
+}
+
+export const QUESTION_MAX_LENGTH = 200
+
+export interface AskAnswer {
+  answer: string
+  query: { type: string }
+  source: 'llm' | 'template'
+}

@@ -61,6 +61,17 @@ export class EnvironmentVariables {
   @IsString()
   OPENAI_API_KEY: string = '';
 
+  /** Model for AI commentary and Ask the match (cheapest current text model, D-042). */
+  @IsString()
+  @MinLength(1)
+  OPENAI_MODEL: string = 'gpt-6-luna';
+
+  /** Upper bound on one AI text request; past it the feature uses its template. */
+  @IsInt()
+  @Min(200)
+  @Max(10000)
+  AI_TIMEOUT_MS: number = 3000;
+
   /** How long chat waits for OpenAI moderation before falling back to the local result. */
   @IsInt()
   @Min(100)

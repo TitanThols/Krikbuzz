@@ -1,5 +1,6 @@
 import type { BallMessage } from '../api/types.ts'
 import { ballDescription, ballLabel, ballMark, ballTone } from '../feed/feed-state.ts'
+import type { CommentaryBySeq } from '../feed/commentary-state.ts'
 import type { ConnectionStatus } from '../feed/connection.ts'
 
 /** How many balls the feed lists. */
@@ -9,9 +10,10 @@ interface Props {
   balls: BallMessage[]
   status: ConnectionStatus
   error: string | null
+  commentary: CommentaryBySeq
 }
 
-export function Feed({ balls, status, error }: Props) {
+export function Feed({ balls, status, error, commentary }: Props) {
   const newestFirst = balls.slice(-VISIBLE).reverse()
   return (
     <section className="panel" aria-labelledby="feed-title">
@@ -43,6 +45,17 @@ export function Feed({ balls, status, error }: Props) {
               <span className="feed-score">
                 {ball.score.runs}/{ball.score.wickets}
               </span>
+              {/* Commentary gets its own row under the ball, so it stays readable at 360px. */}
+              {commentary[ball.seq] && (
+                <p className="feed-comment">
+                  {commentary[ball.seq].source === 'llm' && (
+                    <abbr className="ai-tag" title="Written by AI and checked against this ball's facts">
+                      AI
+                    </abbr>
+                  )}
+                  {commentary[ball.seq].text}
+                </p>
+              )}
             </li>
           ))}
         </ol>

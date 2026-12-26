@@ -3,7 +3,7 @@ import type { Response } from 'express';
 import type { AuthUser } from '../auth/auth.types.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { Public } from '../auth/decorators/public.decorator.js';
-import { ChatRateLimitedException } from './chat-rate-limiter.js';
+import { RateLimitedException } from '../common/user-rate-limiter.js';
 import { type ChatView, ChatService } from './chat.service.js';
 import { SendChatDto } from './dto/send-chat.dto.js';
 
@@ -22,7 +22,7 @@ export class ChatController {
     try {
       return { message: await this.chat.send(user, matchId, dto.text) };
     } catch (err) {
-      if (err instanceof ChatRateLimitedException) res.setHeader('Retry-After', String(err.retryAfterSeconds));
+      if (err instanceof RateLimitedException) res.setHeader('Retry-After', String(err.retryAfterSeconds));
       throw err;
     }
   }

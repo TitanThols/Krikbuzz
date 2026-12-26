@@ -70,12 +70,15 @@ describe('WS /ws gateway (contract)', () => {
       const simulator = app.get(SimulatorService);
       for (let i = 0; i < 3; i++) await simulator.bowlNext();
 
+      // The socket also carries other types (commentary, chat, leaderboard); balls are the ones with "type":"ball".
+      const ballFrames = (c: typeof a) => c.raw.filter((r) => r.includes('"type":"ball"'));
       for (const client of [a, b]) {
         await client.waitFor((c) => c.seqs.length === 3);
         expect(client.seqs).toEqual([1, 2, 3]);
-        expect(client.messages.every((m) => m.type === 'ball' && Number.isInteger(m.seq))).toBe(true);
+        const balls = client.messages.filter((m) => m.type === 'ball');
+        expect(balls.every((m) => Number.isInteger(m.seq))).toBe(true);
       }
-      expect(a.raw).toEqual(b.raw); // byte-identical: serialised once
+      expect(ballFrames(a)).toEqual(ballFrames(b)); // byte-identical: serialised once
     });
   });
 });

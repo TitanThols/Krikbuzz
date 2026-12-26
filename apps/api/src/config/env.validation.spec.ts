@@ -34,6 +34,13 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, MODERATION_TIMEOUT_MS: '60000' })).toThrow(/MODERATION_TIMEOUT_MS/);
   });
 
+  it('defaults the AI model and timeout', () => {
+    const env = validateEnv(valid);
+    expect(env.OPENAI_MODEL).toBe('gpt-6-luna');
+    expect(env.AI_TIMEOUT_MS).toBe(3000);
+    expect(() => validateEnv({ ...valid, AI_TIMEOUT_MS: '50' })).toThrow(/AI_TIMEOUT_MS/);
+  });
+
   it('converts PORT from string to number', () => {
     expect(validateEnv({ ...valid, PORT: '8080' }).PORT).toBe(8080);
   });

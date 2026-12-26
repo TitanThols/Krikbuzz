@@ -4,13 +4,13 @@ _Read this first at the start of every session._
 
 ## Status
 
-- **Current PR:** PR 9: chat and moderation (branch `feat/chat`, stacked on PR 8, which is stacked on PR 7)
-- **Current step:** PR 9 complete (3 commits). PRs 7–9 wait for the owner to push/merge. Next: deploy, then
-  PR 10 (AI commentary + Ask the match) on 26 Dec.
-- **On schedule?** **One day behind, catching up.** PRs 4–6 (planned 24 Dec) were done and merged on
-  25 Dec morning; PRs 7, 8 and 9 are done on 25 Dec, so the 25 Dec plan is complete; PR 10 and PR 12 on 26 Dec.
-  PR 11 (PWA/voice) is the first to cut.
-- **Deployment:** `render.yaml` is merged; waiting for the owner to deploy and run the live load test.
+- **Current PR:** PR 10: AI commentary and Ask the match (branch `feat/ai-commentary`, from `main` after PR 9)
+- **Current step:** PR 10 complete (5 commits). Next: PR 12 (accessibility, docs, final contract and
+  performance tests), then PR 11 (PWA) if time remains.
+- **On schedule?** **Tight, last day.** PRs 1–9 are merged. PR 10 was done on 26 Dec as planned. PR 11
+  (PWA/voice) is the first to cut if PR 12 runs long.
+- **Deployment:** not deployed yet. The owner deploys to Render free tier (`chore/render-free-tier`), sets
+  `OPENAI_API_KEY`, then runs the live load test.
 
 ## Revised plan
 
@@ -19,7 +19,7 @@ _Read this first at the start of every session._
 | 23 Dec | ~~PR 1~~ · ~~PR 2~~ · ~~PR 3~~ (all merged) |
 | 24 Dec | Planned: PR 4, PR 5, PR 6. **Slipped to 25 Dec.** |
 | 25 Dec | ~~PR 4~~ · ~~PR 5~~ · ~~PR 6~~ (merged) · ~~PR 7~~ (scoreboard + feed) · ~~PR 8~~ (predictions + leaderboard) · ~~PR 9~~ (chat + moderation) · deploy + live load test (owner) |
-| 26 Dec | PR 10 (AI commentary + Ask), PR 12 (a11y, docs, final tests). PR 11 (PWA/voice) only if time remains |
+| 26 Dec | ~~PR 10~~ (AI commentary + Ask) · PR 12 (a11y, docs, final tests) · PR 11 (PWA/voice) only if time remains |
 
 Cut order if behind: Redis scaling → innings summary → push notifications → voice.
 Never cut tests for realtime, predictions or auth.
@@ -97,31 +97,42 @@ Never cut tests for realtime, predictions or auth.
   logged fallback; 422 before store/broadcast)
 - `feat(ui): implement realtime fan chat` (history + live, plain text, counter, 422/429 messages)
 
+## Completed in PR 10
+
+- `feat(ai): implement LLM provider interface` (`LlmProvider`, OpenAI Responses API over `fetch`, null
+  provider without a key; pricing checked on 26 Dec, D-042)
+- `feat(ai): add cached ball commentary` (background queue after the broadcast, facts-only input,
+  grounding check, template fallback, `ball_commentary` with `source`, cache by facts hash; D-043)
+- `feat(ai): implement Ask the match` (typed queries + schema, parameterised SQL, template answers,
+  checked rewording, refusals with help text, 5 per 30 s; D-044)
+- `test(ai): add hallucination guardrail tests` (22-question evaluation file, prompt injection,
+  misbehaving model; rewordings must keep every number)
+- `feat(ui): add commentary and Ask the match` (commentary under each ball, Ask panel; checked at 360 px)
+
 ## Next planned steps
 
-24 Dec: PR 4 (simulator + match APIs), PR 5 (WebSocket + replay), PR 6 (deploy + live load test).
+26 Dec: PR 12 (accessibility, architecture and walkthrough docs, contract and performance tests), then
+PR 11 (offline scorecard) if time remains. Mock interview at the end.
 
 ## Open questions
 
-- Owner approval of about $13–14/month on Render, then the deploy itself (`docs/DEPLOY.md`).
-- OpenAI: moderation verified free (25 Dec; free tier 250 requests/min, 5,000/day). Model pricing for
-  PR 10 commentary and Ask must still be checked, with volume/cost numbers shown before building.
+- The deploy itself: the owner chose Render's free tier (branch `chore/render-free-tier`, not merged yet).
+- OpenAI: moderation verified free (25 Dec). Model pricing verified 26 Dec (`gpt-6-luna`, D-042): it has
+  no free tier, so commentary and Ask need a paid key (about $0.10 for the demo's commentary, then cached).
+  Without a key the app uses templates.
 - How long the live link must stay up after 26 Dec.
 - `GET /api/matches` returns a bare array (D-029). Confirm with the graders whether they expect
   `{ "matches": [...] }`.
 
 ## Testing status
 
-- API unit: 210 tests (health, env validation, admin seed parsing, scoring engine, demo generator,
-  WebSocket parameters, hub broadcasting/heartbeat/backpressure, replay races, buckets/points,
-  prediction window, rate limiter, local moderation in three languages, OpenAI moderation fallbacks).
-- API integration/contract: 156 tests (health, auth, guards, admin seed, simulator incl. advisory lock,
-  publish-after-commit and restart recovery, matches, balls, simulate, WebSocket gateway, replay,
-  replay races, 50 clients, serving the web app, predictions, prediction locking, settling, leaderboard, chat, moderation and rate limiting).
-- Web unit: 42 tests (score view, feed state and formatting, announcements, reconnection, session,
-  target over, chat state).
-- Load test (local, 50 clients, 60 s): PASS. Live-link run pending (owner deploys).
-- CI green on PR 1 and on `main`.
+- API unit: 261 tests (adds the OpenAI provider, grounding check, commentary facts and templates for all
+  1,936 demo balls, Ask query schema and keyword rules, shared rate limiters).
+- API integration/contract: 210 tests (adds commentary, Ask the match, and the guardrail suite with the
+  22-question evaluation file and prompt injection).
+- Web unit: 45 tests (adds commentary state).
+- Load test (local, 50 clients, 60 s): PASS (p50 7 ms, p95 11 ms). Live-link run pending (owner deploys).
+- CI green on `main` after PR 9.
 
 ## Deployment status
 

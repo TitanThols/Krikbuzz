@@ -587,3 +587,81 @@ Revise these before interviews.
 - **Limits of this approach:** a blocklist can't tell banter from bullying and will miss new spellings; at
   5,000 OpenAI checks a day the free tier would run out around 1,000 active chatters, after which chat
   silently falls back to the list (logged).
+
+## D-042 · AI provider, volume and cost
+
+- **Interface:** `LlmProvider.generate({instructions, input, maxOutputTokens, jsonSchema?})` → text
+  (`src/ai/llm-provider.ts`). Features depend on the `LLM_PROVIDER` token only. Without `OPENAI_API_KEY` it is
+  `null` and every feature uses its deterministic template path, so the whole app works, and is tested,
+  without network calls. Tests swap in fakes (slow, failing, lying).
+- **Provider:** OpenAI, because the owner already has a key and chat moderation uses OpenAI's free endpoint.
+  Raw `fetch` to the Responses API (`POST /v1/responses`), no SDK dependency. `reasoning.effort: "none"` (short
+  factual text, no reasoning tokens) and `store: false`.
+- **Model and prices** (OpenAI pricing page and model page, checked 26 Dec 2026): `gpt-6-luna`, the cheapest
+  current text model: $0.10 per 1M input tokens, $0.50 per 1M output. Its model page lists **no free tier**
+  ("Not supported"); the first paid tier allows 5,000 requests/min. Configurable with `OPENAI_MODEL`.
+- **Volume:** one ball every 2.5 s = 34,560 balls/day. One commentary call ≈ 300 input + 40 output tokens
+  ≈ $0.00005.
+  | Design | Calls | Cost |
+  |---|---|---|
+  | Every ball, no cache | 34,560/day | ≈ $1.73/day, $52/month |
+  | Cache by hash of ball facts (chosen) | 1,936 once (all deliveries of the 8 seeds), then 0 | ≈ $0.10 in total |
+  | Ask the match (classify + phrase) | 2 per question | ≈ $0.0001/question; $0.10/day at 1,000 questions |
+  The demo loops over 8 fixed seeds, so identical balls recur every 8 runs (≈ 81 minutes); the cache key is a
+  hash of the ball's facts (not its seq), stored in Postgres, so it also survives restarts and redeploys.
+- **Timeout:** `AI_TIMEOUT_MS` (3 s) per request. A slow or failing provider only ever means a template line or
+  a template answer, never a delayed ball (see D-043).
+
+## D-043 · AI ball commentary: broadcast first, queue, cache, verify
+
+- **Ball first:** the simulator publishes the committed ball and the hub sends it before anything else.
+  `CommentaryService` only subscribes to `BallEvents`; its listener pushes the ball onto an in-memory queue
+  and returns. A slow or dead model therefore never delays a ball (tested with a model that hangs past the
+  timeout: the ball arrives in under 250 ms, the commentary later).
+- **Separate message:** `{"type":"commentary","matchId","seq","text","source"}`, sent after the ball it
+  describes. `seq` is the ball's own seq, so a client attaches the line to that ball; commentary is never
+  ordered by itself.
+- **Only the ball's facts go to the model** (`commentary-facts.ts`): position ("4.3"), event, bowler, striker,
+  batting team, runs, extras, wicket, score, target, innings/match end. No seq, run number or time, so the same
+  delivery in a later loop has the same facts.
+- **Cache:** key = sha256 of those facts. Before calling the model, look for an `llm` row with the same hash
+  in `ball_commentary` and reuse it. The 8 seeds contain 1,936 deliveries, so after about 81 minutes every ball
+  is a cache hit, also after restarts (it's in Postgres). Costs in D-042.
+- **Verification** (`ai/grounding.ts`, shared with Ask): every number in the line (digits, number words,
+  ordinals like "fifth") must be in the facts, and every capitalised word must be a name from the facts or an
+  ordinary word. Also one line, at most 200 characters. A line that fails (e.g. "his 50", "Kohli") is
+  discarded and a **template line** built only from the facts is used. All 1,936 demo template lines pass the
+  same check (unit test).
+- **Stored:** `ball_commentary (match_id, seq)` with `facts_hash`, `text` and `source` (`llm` or `template`);
+  a line reused from the cache counts as `llm`. Insert is `ON CONFLICT DO NOTHING`, so re-processing is harmless.
+- **Back-pressure:** the queue holds at most 20 balls (the oldest waiting one gets a template), and a ball
+  that waited over 10 s gets a template: late commentary is noise.
+- **Single instance:** only the instance that bowls the ball sees the event, so only the simulator leader
+  generates commentary; nothing is duplicated.
+
+## D-044 · Ask the match: the model never supplies statistics
+
+- **Pipeline** (`src/ask/`):
+  1. Validation (400), match exists (404), **rate limit** 5 questions per 30 s per fan (429), all before any
+     model call.
+  2. **Classify:** the model turns the question into one typed query, using strict structured output
+     (`ASK_QUERY_SCHEMA`): `current_score`, `top_scorer`, `best_bowler`, `player_stats`, `over_runs`,
+     `chase_status`, `last_wicket`, `boundaries` or `unsupported`, with `player`, `innings`, `over`
+     parameters. Its input is JSON `{question, players}` and the instructions say the question is data.
+     Without a key, or if the call fails, `classifyLocally()` (keyword rules) does the same job.
+  3. **Validate:** `parseAskQuery()` checks the shape by hand (exact keys, known type, innings 1–2, over 1–20,
+     required parameters), so even a provider that ignores structured output can't smuggle anything in.
+     Invalid → keyword rules.
+  4. **Execute:** `AskExecutor` runs fixed, parameterised queries written in code (`SELECT … WHERE match_id =
+     $1 …`). The model never writes SQL. Player names are resolved against the two squads
+     (`resolvePlayer`); anyone else ("Kohli") is refused.
+  5. **Answer:** a template filled with the results: always correct.
+  6. **Optional rewording:** the model may reword *our* answer (it never sees the fan's question at this step).
+     The rewording is accepted only if every number and name in it appears in the template answer
+     (`checkGrounded`, shared with commentary); otherwise the template is returned.
+- **Refusals:** unsupported questions, unknown players and missing data get a polite answer that lists what can
+  be asked. Refusals are never reworded.
+- **Response:** `200 {answer, query, source}`: `answer` is the contract; `query` shows what the question became;
+  `source` says who wrote the wording (`llm` or `template`). The numbers always come from Postgres.
+- **Overs:** fans count overs from 1 ("over 5" is the fifth); storage is zero-based (D-004), so the executor
+  queries `over - 1`.

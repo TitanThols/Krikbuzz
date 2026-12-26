@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useReducer, useState } from 'react'
 import type { BallMessage, ChatMessage, LeaderboardMessage } from '../api/types.ts'
 import { addChat, isChatMessage } from '../chat/chat-state.ts'
+import { fetchCommentary } from '../api/client.ts'
+import { addCommentary, isCommentary } from '../feed/commentary-state.ts'
 import { type ConnectionStatus, type FeedEvent, FeedConnection } from '../feed/connection.ts'
 import { addBall, emptyFeed } from '../feed/feed-state.ts'
 import { combine, type ScoreView } from './score-view.ts'
@@ -18,6 +20,8 @@ export function useMatch(matchId: string) {
   const [feed, dispatch] = useReducer(addBall, emptyFeed)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [feedError, setFeedError] = useState<string | null>(null)
+  /** AI commentary by ball seq: the recent lines over HTTP, then pushes over the socket. */
+  const [commentary, pushCommentary] = useReducer(addCommentary, {})
   /** Chat messages pushed over the socket since the page opened (history comes over HTTP). */
   const [chat, pushChat] = useReducer(addChat, [] as ChatMessage[])
   /** The newest leaderboard pushed over the socket (D-039). */
@@ -37,6 +41,10 @@ export function useMatch(matchId: string) {
       since: Math.max(0, initialSeq - RECENT_BALLS),
       onBall: (ball: BallMessage) => dispatch(ball),
       onEvent: (event: FeedEvent) => {
+        if (isCommentary(event)) {
+          pushCommentary(event)
+          return
+        }
         if (isChatMessage(event)) {
           pushChat(event)
           return
@@ -52,6 +60,15 @@ export function useMatch(matchId: string) {
     connection.start()
     return () => connection.stop()
   }, [matchId, initialSeq])
+
+  // Lines for the balls replayed on load (missing commentary is fine: the feed just shows the ball).
+  useEffect(() => {
+    const controller = new AbortController()
+    fetchCommentary(matchId, controller.signal)
+      .then((res) => pushCommentary(res.commentary))
+      .catch(() => {})
+    return () => controller.abort()
+  }, [matchId])
 
   const combined = useMemo(() => (snapshot ? combine(snapshot, feed.balls) : null), [snapshot, feed.balls])
   const view: ScoreView | null = combined?.view ?? null
@@ -70,6 +87,7 @@ export function useMatch(matchId: string) {
     feedError,
     leaderboard,
     chat,
+    commentary,
     /** Balls at or below this seq were replayed on load: don't announce them. */
     announceAfterSeq: initialSeq ?? Number.POSITIVE_INFINITY,
   }
