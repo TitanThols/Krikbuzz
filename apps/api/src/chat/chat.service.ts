@@ -32,7 +32,7 @@ export class ChatService {
   ) {}
 
   /**
-   * The order matters (D-041): validation already happened (400); then the
+   * The order matters: validation already happened (400); then the
    * rate limit (429), before any moderation request is spent; then moderation
    * (422), before anything is stored or broadcast.
    */

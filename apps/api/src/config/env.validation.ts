@@ -55,13 +55,13 @@ export class EnvironmentVariables {
 
   /**
    * Optional. With a key, chat messages that pass the local blocklist are also
-   * checked by OpenAI's moderation endpoint (free, D-041). Empty means local only.
+   * checked by OpenAI's moderation endpoint (free). Empty means local only.
    */
   @IsOptional()
   @IsString()
   OPENAI_API_KEY: string = '';
 
-  /** Model for AI commentary and Ask the match (cheapest current text model, D-042). */
+  /** Model for AI commentary and Ask the match (cheapest current text model). */
   @IsString()
   @MinLength(1)
   OPENAI_MODEL: string = 'gpt-6-luna';

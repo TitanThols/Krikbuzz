@@ -24,7 +24,7 @@ export function configureApp(app: INestApplication): INestApplication {
   );
 
   // gzip HTTP responses. A long /balls history is repetitive JSON and shrinks
-  // several-fold (D-009). WebSocket frames don't pass through this middleware.
+  // several-fold. WebSocket frames don't pass through this middleware.
   app.use(compression());
 
   app.useGlobalPipes(

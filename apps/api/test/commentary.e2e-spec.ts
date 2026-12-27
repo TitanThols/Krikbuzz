@@ -11,7 +11,7 @@ import { FakeLlm } from './helpers/fake-llm.js';
 import { createTestApp, resetDatabase } from './helpers/test-app.js';
 import { listen, TestFeedClient } from './helpers/ws-client.js';
 
-describe('AI ball commentary (D-043)', () => {
+describe('AI ball commentary', () => {
   let app: INestApplication<App>;
   let db: DataSource;
   let simulator: SimulatorService;

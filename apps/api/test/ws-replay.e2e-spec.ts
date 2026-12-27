@@ -59,7 +59,7 @@ describe('WS replay with since (contract)', () => {
     await connect('&since=0', range(1, 5));
   });
 
-  it('without since sends only new balls (D-007)', async () => {
+  it('without since sends only new balls', async () => {
     const client = await connect('', []);
     await bowl(2);
     await client.waitFor((c) => c.seqs.length === 2);

@@ -14,7 +14,7 @@ export const HISTORY_BATCH_SIZE = 1000;
 /**
  * Reads stored balls in seq order, in batches (keyset pagination:
  * `seq > last ORDER BY seq LIMIT n`), so replaying a long history never holds
- * it all in memory (D-009). Used by GET /balls and by WebSocket replay.
+ * it all in memory. Used by GET /balls and by WebSocket replay.
  *
  * Why batches can't skip a ball: the simulator assigns seq while holding the
  * match row lock, so balls commit in seq order. A ball that commits between two

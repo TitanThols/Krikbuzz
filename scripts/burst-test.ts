@@ -5,7 +5,7 @@
  *   node scripts/burst-test.ts --url http://localhost:3000 --fans 400
  *
  * LOCAL USE: it creates --fans accounts (perf-<time>-<n>@example.com) and one prediction each.
- * Don't point it at the graded deployment. Results are in docs/PERFORMANCE.md.
+ * Don't point it at the graded deployment. Results are in ARCHITECTURE.md.
  */
 import { parseArgs } from 'node:util';
 

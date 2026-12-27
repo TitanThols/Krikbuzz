@@ -25,7 +25,7 @@ interface RequestOptions {
   signal?: AbortSignal
 }
 
-/** Relative URLs only: in dev Vite proxies /api, in production NestJS serves both (D-015). */
+/** Relative URLs only: in dev Vite proxies /api, in production NestJS serves both. */
 async function api<T>(path: string, { method = 'GET', body, token, signal }: RequestOptions = {}): Promise<T> {
   const headers: Record<string, string> = {}
   if (body !== undefined) headers['Content-Type'] = 'application/json'

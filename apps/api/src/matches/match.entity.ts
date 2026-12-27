@@ -4,7 +4,7 @@ import type { MatchState } from '../scoring/index.js';
 /**
  * One row per match. For the demo match this row is also the simulator's
  * checkpoint: it is updated in the same transaction as every inserted ball, so
- * after a restart the simulator continues exactly where it stopped (D-010).
+ * after a restart the simulator continues exactly where it stopped.
  */
 @Entity({ name: 'matches' })
 export class Match {

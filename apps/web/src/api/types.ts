@@ -1,4 +1,4 @@
-// Copies of the API's message shapes (D-002: no shared package). The server's
+// Copies of the API's message shapes (no shared package). The server's
 // contract tests guard the real contract; keep these in step with
 // apps/api/src/matches/ball-message.ts and matches.service.ts.
 

@@ -57,7 +57,7 @@ function defaultBaseUrl(): string {
   return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}`
 }
 
-/** <base>/ws?matchId=…&since=… — same origin as the page (D-015). */
+/** <base>/ws?matchId=…&since=… — same origin as the page. */
 export function feedUrl(matchId: string, since: number | null, base = defaultBaseUrl()): string {
   const query = new URLSearchParams({ matchId })
   if (since !== null) query.set('since', String(since))

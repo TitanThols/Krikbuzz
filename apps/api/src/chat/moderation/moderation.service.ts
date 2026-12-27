@@ -16,7 +16,7 @@ export interface ModerationDecision {
 export const MODERATION_FETCH = Symbol('MODERATION_FETCH');
 
 /**
- * D-041: local blocklist first (instant, free, handles Hindi/Hinglish) →
+ * Local blocklist first (instant, free, handles Hindi/Hinglish) →
  * OpenAI moderation with a short timeout for what the list can't judge →
  * if OpenAI fails or is slow, keep the local result and log it. Chat never
  * waits longer than the timeout and never goes down with the provider.

@@ -6,7 +6,7 @@ export type ConnectionParams =
   | { ok: false; error: string };
 
 /**
- * Parses `/ws?matchId=<id>&since=<seq>` (D-007):
+ * Parses `/ws?matchId=<id>&since=<seq>`:
  * - `matchId` is required.
  * - `since` missing → null: live balls only, no replay.
  * - `since` present → must be a non-negative integer; otherwise an error.

@@ -45,7 +45,7 @@ export class MatchesController {
   /**
    * Contract: `{ "balls": [...] }` with every ball after `since`, in seq order.
    * The body is streamed batch by batch from the stored message strings, so the
-   * server never parses or re-serialises balls and memory stays flat (D-009).
+   * server never parses or re-serialises balls and memory stays flat.
    */
   @Public()
   @Get(':id/balls')
@@ -73,7 +73,7 @@ export class MatchesController {
 
   /**
    * Admin only (401 without a token, 403 for a fan). Never pauses or stops the
-   * demo; both actions go through the simulator's single-writer queue (D-008).
+   * demo; both actions go through the simulator's single-writer queue.
    */
   @Roles('admin')
   @Post(':id/simulate')

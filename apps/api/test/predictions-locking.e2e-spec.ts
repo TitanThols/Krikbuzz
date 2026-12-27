@@ -13,7 +13,7 @@ import { createTestApp, resetDatabase } from './helpers/test-app.js';
  * The window check must be made under the match row lock, inside the same
  * transaction as the insert. These tests fail if the lock is removed.
  */
-describe('prediction locking (D-038)', () => {
+describe('prediction locking', () => {
   let app: INestApplication<App>;
   let db: DataSource;
   let fan: { token: string; id: string };

@@ -1,5 +1,5 @@
 /**
- * The only thing the AI features know about a language model (D-042):
+ * The only thing the AI features know about a language model:
  * "here are instructions and input, give me text". Swapping providers, or
  * using a fake in tests, means implementing this one method.
  */

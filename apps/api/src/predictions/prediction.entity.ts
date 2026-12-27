@@ -42,7 +42,7 @@ export class Prediction {
   @Column({ type: 'smallint' })
   innings: number;
 
-  /** Zero-based, the same numbering as ball messages (D-004). */
+  /** Zero-based, the same numbering as ball messages. */
   @Column({ type: 'smallint' })
   over: number;
 

@@ -8,7 +8,7 @@ export class CreatePredictionDto {
   @IsIn([1, 2], { message: 'innings must be 1 or 2' })
   innings: number;
 
-  /** Zero-based, as in ball messages: over 0 is the first over (D-004). */
+  /** Zero-based, as in ball messages: over 0 is the first over. */
   @IsInt()
   @Min(0)
   @Max(DEMO_CONFIG.maxOvers - 1)

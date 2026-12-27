@@ -1,4 +1,4 @@
-# Render Blueprint: one always-on web service + one managed Postgres (D-033).
+# Render Blueprint: one always-on web service + one managed Postgres.
 # Spec: https://render.com/docs/blueprint-spec
 # Cost (render.com/pricing, checked 25 Dec 2026): web 0.5c-512mb $7/month +
 # Postgres 0.1c-256mb $6/month + storage. The free plans don't fit: free web
@@ -21,7 +21,7 @@ services:
     # old version keeps running.
     preDeployCommand: npm run migration:run -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api
     startCommand: node apps/api/dist/main.js
-    # Liveness only (D-017): returns {"status":"ok"} without touching the database.
+    # Liveness only: returns {"status":"ok"} without touching the database.
     healthCheckPath: /api/health
     # Deploy a commit to main only after its GitHub checks (CI) pass.
     autoDeployTrigger: checksPass

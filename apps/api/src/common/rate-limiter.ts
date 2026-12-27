@@ -3,7 +3,7 @@ export type RateDecision = { allowed: true } | { allowed: false; retryAfterMs: n
 /**
  * Sliding-window limiter: at most `limit` hits per `windowMs` per key.
  * In memory, which is right for one instance (render.yaml runs exactly one);
- * several instances would need a shared store such as Redis (D-041).
+ * several instances would need a shared store such as Redis.
  */
 export class SlidingWindowRateLimiter {
   private readonly hits = new Map<string, number[]>();

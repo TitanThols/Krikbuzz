@@ -1,5 +1,5 @@
 /**
- * The guardrail shared by commentary and Ask (D-043, D-044): AI text may only
+ * The guardrail shared by commentary and Ask: AI text may only
  * use numbers and names that are in the facts it was given. Anything else, a
  * made-up score, a real-world player, "his 50th wicket", is rejected and the
  * caller uses its template instead.

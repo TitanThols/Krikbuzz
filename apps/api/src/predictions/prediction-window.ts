@@ -4,7 +4,7 @@ export type WindowCheck = { open: true; run: number } | { open: false; reason: s
 
 /**
  * Can a fan still predict (innings, over)? Decided by the server from match
- * state alone (D-005): only overs of the current innings that have not started.
+ * state alone: only overs of the current innings that have not started.
  * An over starts with its first delivery, a wide or no-ball included.
  *
  * - Between innings, the current innings is 2 (nothing bowled yet).

@@ -18,7 +18,7 @@
  *             arrival of the same ball across clients) needs no clock agreement.
  * Exits with 1 if anything is missing, duplicated, out of order, or slower than 1 s.
  *
- * Scaling runs (measured numbers are in docs/PERFORMANCE.md):
+ * Scaling runs (measured numbers are in ARCHITECTURE.md):
  *   --batch 500     open connections 500 at a time, like fans arriving, not one burst
  *   --pid <pid>     local runs only: sample that server process's memory (RSS) and CPU with `ps`
  */

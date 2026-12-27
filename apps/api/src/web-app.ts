@@ -10,7 +10,7 @@ export const DEFAULT_WEB_DIST = fileURLToPath(new URL('../../web/dist', import.m
 
 /**
  * Serves the built React app from NestJS, so the frontend, /api and /ws share
- * one origin and one live link (D-003). Skipped, with a warning, if the web app
+ * one origin and one live link. Skipped, with a warning, if the web app
  * hasn't been built (e.g. API-only development).
  *
  * - Files under /assets have content hashes in their names: cache for a year.

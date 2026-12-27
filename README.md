@@ -4,14 +4,8 @@ A real-time cricket match centre: live scoreboard, ball-by-ball feed over native
 predictions with a leaderboard, moderated fan chat, AI commentary that can't invent facts, and
 "Ask the match" answered from the database.
 
-| Read | For |
-|---|---|
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts fit together, data model, security, scaling |
-| [docs/WALKTHROUGH.md](docs/WALKTHROUGH.md) | The code path for every feature, and the three interview answers |
-| [docs/PERFORMANCE.md](docs/PERFORMANCE.md) | Load-test measurements (up to 10,000 WebSocket clients) |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Every design decision and its reason (D-001 …) |
-| [docs/PROGRESS.md](docs/PROGRESS.md) | What is done, what is next |
-| [docs/DEPLOY.md](docs/DEPLOY.md) | Deploying to Render |
+How the parts fit together, the data model, security, the AI guardrails and measured performance:
+see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## Layout
 
@@ -20,7 +14,6 @@ predictions with a leaderboard, moderated fan chat, AI commentary that can't inv
 | `apps/api` | NestJS backend: REST under `/api`, WebSocket at `/ws`, serves the built web app |
 | `apps/web` | React + Vite frontend |
 | `scripts/` | Load test, burst test, contract check against a running deployment |
-| `docs/` | Architecture, walkthrough, performance, decisions, progress, deployment |
 
 ## Requirements
 
@@ -66,8 +59,20 @@ npm run dev -w @krikbuzz/web                  # or: Vite dev server on :5173, pr
 
 CI (`.github/workflows/ci.yml`) runs all of these, plus the build, on every pull request.
 
-## Deployment
+## Deployment (Render, free plan)
 
-One Render web service + Render Postgres, defined in [`render.yaml`](render.yaml).
-Step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md). After deploying, run
-`npm run contract-check -- --url https://<your-app>.onrender.com`.
+1. **New → Postgres:** Singapore region, PostgreSQL 17, Free. Copy its **Internal Database URL**.
+2. **New → Web Service** from this repository, branch `main`, same region, Free:
+   - Build command: `npm ci --include=dev && npm run build`
+   - Start command: `npm run migration:run -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api && node apps/api/dist/main.js`
+   - Health check path: `/api/health`
+   - Environment: `NODE_VERSION=26`, `NODE_ENV=production`, `DATABASE_URL` (the internal URL),
+     `JWT_SECRET` (`openssl rand -base64 48`), `ADMIN_EMAIL`, `ADMIN_PASSWORD` (12+ characters),
+     `ADMIN_NAME`, and optionally `OPENAI_API_KEY`.
+3. After it deploys: `npm run contract-check -- --url https://<your-app>.onrender.com` and
+   `npm run load-test -- --url https://<your-app>.onrender.com`.
+
+Migrations and the admin seed run on every start; both are safe to repeat. The free web service
+sleeps after 15 minutes without visitors (about a minute to wake), and the free database is deleted
+30 days after it is created. [`render.yaml`](render.yaml) describes the paid always-on setup as a
+Render Blueprint instead.

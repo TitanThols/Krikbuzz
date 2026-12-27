@@ -37,7 +37,7 @@ export interface Crease {
 /**
  * The ball message: sent over WebSocket and returned by GET /balls.
  * `type` and an increasing integer `seq` are required by the contract.
- * `over` is zero-based and `ball` counts legal balls in that over (D-004):
+ * `over` is zero-based and `ball` counts legal balls in that over:
  * over 18, ball 3 displays as "18.3".
  */
 export interface BallMessage {

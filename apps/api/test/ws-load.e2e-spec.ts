@@ -8,7 +8,7 @@ import { listen, TestFeedClient } from './helpers/ws-client.js';
 /**
  * The 50-client requirement as a repeatable test, and the same check at 1,000 clients (20 times the
  * requirement) so a fan-out regression shows up in CI. scripts/load-test.ts does it on a live link;
- * docs/PERFORMANCE.md has the measured numbers up to 10,000 clients.
+ * ARCHITECTURE.md has the measured numbers up to 10,000 clients.
  */
 describe.each([
   { CLIENTS: 50, BALLS: 20 },
@@ -36,7 +36,7 @@ describe.each([
 
     const received = new Map<TestFeedClient, number[]>(clients.map((c) => [c, []]));
     for (const client of clients) {
-      // Time ball messages only: leaderboard pushes share the socket (D-039).
+      // Time ball messages only: leaderboard pushes share the socket.
       client.socket.on('message', (data) => {
         if ((data as Buffer).toString('utf8').includes('"type":"ball"')) received.get(client)!.push(Date.now());
       });

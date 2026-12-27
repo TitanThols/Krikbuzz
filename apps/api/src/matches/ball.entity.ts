@@ -27,7 +27,7 @@ export class Ball {
   @Column({ type: 'smallint' })
   innings: number;
 
-  /** Zero-based over, as in ball messages and predictions (D-004). */
+  /** Zero-based over, as in ball messages and predictions. */
   @Column({ type: 'smallint' })
   over: number;
 

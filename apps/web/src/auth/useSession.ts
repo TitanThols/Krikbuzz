@@ -20,7 +20,7 @@ const store = browserStore()
 
 /**
  * The logged-in fan. The token lives in localStorage so a reload keeps you
- * logged in (D-040 explains the trade-off). Logging in or out in another tab
+ * logged in (a deliberate trade-off). Logging in or out in another tab
  * is picked up here too.
  */
 export function useSession() {

@@ -1,5 +1,5 @@
 {
-  "description": "Ask the match evaluation set (D-044). Each question has the typed query it must become; refuse=true means the fan must get a polite refusal with no statistics. Player names refer to the demo squads (apps/api/src/simulator/demo-teams.ts).",
+  "description": "Ask the match evaluation set. Each question has the typed query it must become; refuse=true means the fan must get a polite refusal with no statistics. Player names refer to the demo squads (apps/api/src/simulator/demo-teams.ts).",
   "cases": [
     { "question": "What's the score?", "expect": { "type": "current_score" } },
     { "question": "how many runs have they got", "expect": { "type": "current_score" } },

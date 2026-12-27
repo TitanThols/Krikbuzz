@@ -42,7 +42,7 @@ interface Job {
 }
 
 /**
- * D-043. The ball is broadcast first (the simulator publishes, the hub sends);
+ * The ball is broadcast first (the simulator publishes, the hub sends);
  * this service only listens and queues. The listener returns immediately, so
  * a slow or dead model can never delay a ball. Each queued ball is processed
  * in order: cache → model (with timeout) → grounding check → template.

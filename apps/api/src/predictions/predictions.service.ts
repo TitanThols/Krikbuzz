@@ -28,7 +28,7 @@ export class PredictionsService {
 
   async create(userId: string, matchId: string, dto: CreatePredictionDto): Promise<PredictionView> {
     return this.dataSource.transaction(async (manager) => {
-      // Lock the match row (D-038). The simulator holds this same lock while it
+      // Lock the match row. The simulator holds this same lock while it
       // bowls a ball, so the over check below and the insert see a state that
       // cannot change until we commit: a prediction can never slip in while
       // the first ball of its over is being bowled.

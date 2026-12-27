@@ -21,7 +21,7 @@ const evalSet = JSON.parse(readFileSync(new URL('./fixtures/ask-eval.json', impo
 };
 
 /**
- * Hallucination guardrails (D-043, D-044): the evaluation set, then a model
+ * Hallucination guardrails: the evaluation set, then a model
  * that misbehaves in every way we could think of. Whatever the model does,
  * the numbers a fan sees must come from the database.
  */

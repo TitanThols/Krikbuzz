@@ -9,7 +9,7 @@ import { loadSavedMatch, saveMatch } from '../offline/saved-match.ts'
 import { combine, type ScoreView } from './score-view.ts'
 import { useSnapshot } from './useSnapshot.ts'
 
-/** The feed opens with this many recent balls, not the whole history (D-009). */
+/** The feed opens with this many recent balls, not the whole history. */
 export const RECENT_BALLS = 30
 
 /**
@@ -25,7 +25,7 @@ export function useMatch(matchId: string) {
   const [commentary, pushCommentary] = useReducer(addCommentary, {})
   /** Chat messages pushed over the socket since the page opened (history comes over HTTP). */
   const [chat, pushChat] = useReducer(addChat, [] as ChatMessage[])
-  /** The newest leaderboard pushed over the socket (D-039). */
+  /** The newest leaderboard pushed over the socket. */
   const [leaderboard, setLeaderboard] = useState<LeaderboardMessage | null>(null)
   /** lastSeq of the first snapshot: where the feed starts and announcements begin. */
   const [initialSeq, setInitialSeq] = useState<number | null>(null)

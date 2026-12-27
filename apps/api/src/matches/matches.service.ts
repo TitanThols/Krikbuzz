@@ -36,7 +36,7 @@ export interface MatchSummary {
   result: MatchResult | null;
 }
 
-/** GET /api/matches/:id: the summary plus the full scorecard state (D-009 snapshot). */
+/** GET /api/matches/:id: the summary plus the full scorecard state (the snapshot). */
 export interface MatchSnapshot extends MatchSummary {
   state: MatchState;
 }

@@ -17,7 +17,7 @@ export const SIMULATOR_LOCK_KEY = 7_310_001;
 const LEADER_RETRY_MS = 1000;
 
 /**
- * Runs the demo match forever (D-008, D-010, D-011).
+ * Runs the demo match forever.
  * - Only the instance holding a Postgres advisory lock ticks.
  * - Each tick stores the ball and the new match state in ONE transaction and
  *   publishes the ball only after that transaction commits.

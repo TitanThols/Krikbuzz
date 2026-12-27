@@ -16,7 +16,7 @@ import { type Random, seededRandom, weightedPick } from './random.js';
  * Generates a whole demo match from a seed, as a list of deliveries.
  * Pure and deterministic: the same seed always yields the same match, so after a
  * restart the simulator regenerates the script and carries on from the stored
- * delivery index (D-010). No database, clock or framework.
+ * delivery index. No database, clock or framework.
  */
 
 /** Each demo loop ("run") uses the next seed from this fixed pool. */

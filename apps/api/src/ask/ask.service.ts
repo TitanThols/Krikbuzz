@@ -34,7 +34,7 @@ export const PHRASE_INSTRUCTIONS = [
 export const MAX_ANSWER_LENGTH = 400;
 
 /**
- * D-044. question → typed query (model with a strict schema, or keyword rules)
+ * question → typed query (model with a strict schema, or keyword rules)
  * → schema validation → parameterised query → template answer → optional
  * rewording by the model, accepted only if every number and name in it is in
  * the template answer.

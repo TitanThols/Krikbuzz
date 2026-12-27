@@ -1,5 +1,5 @@
 /**
- * The only questions Ask the match can answer (D-044). The model's job is to
+ * The only questions Ask the match can answer. The model's job is to
  * map a fan's question onto one of these, nothing more: it never sees the
  * database and never produces numbers that reach the fan.
  */

@@ -35,7 +35,7 @@ export class FeedGateway implements OnGatewayConnection<WebSocket> {
     if (lastSeq === null) return reject(socket, `Unknown match: ${params.matchId}`);
 
     // A since beyond the latest ball (a stale client, an old run) means
-    // "nothing to replay": live from here (D-007). Clamping also keeps the
+    // "nothing to replay": live from here. Clamping also keeps the
     // hub's "already sent" floor from swallowing the next real balls.
     const since = params.since === null ? null : Math.min(params.since, lastSeq);
     await this.hub.connect(socket, params.matchId, since);

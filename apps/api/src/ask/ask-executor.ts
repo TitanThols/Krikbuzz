@@ -34,7 +34,7 @@ interface MatchRow {
 }
 
 /**
- * Runs a typed query (D-044). Every database access is a fixed, parameterised
+ * Runs a typed query. Every database access is a fixed, parameterised
  * query written here; the model never writes SQL and never supplies numbers.
  * Answers are plain templates filled with the results.
  */
@@ -162,7 +162,7 @@ export class AskExecutor {
               COUNT(*) FILTER (WHERE is_wicket)::int AS wickets
        FROM balls
        WHERE match_id = $1 AND run_number = $2 AND innings = $3 AND over = $4`,
-      [matchId, run, innings, over - 1], // fans count overs from 1; storage from 0 (D-004)
+      [matchId, run, innings, over - 1], // fans count overs from 1; storage from 0
     );
     const { runs, deliveries, wickets } = rows[0];
     if (deliveries === 0) return result(`Over ${over} of innings ${innings} has not been bowled yet.`);

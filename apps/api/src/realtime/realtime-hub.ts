@@ -56,14 +56,14 @@ export class RealtimeHub implements OnModuleInit, OnModuleDestroy {
   /**
    * Adds a client. With `since` (already clamped to the match's latest seq by
    * the gateway) it first replays every stored ball after `since`, using the
-   * race-free sequence from the brief (D-030):
+   * race-free sequence from the brief:
    *   1. register the client in catching-up mode,
    *   2. from that moment buffer every live ball for it,
    *   3. query the stored balls after `since`,
    *   4. send them in order,
    *   5. send the buffered balls, skipping seqs already sent,
    *   6. switch to live.
-   * Without `since` the client is live straight away (D-007).
+   * Without `since` the client is live straight away.
    */
   async connect(socket: WebSocket, matchId: string, since: number | null): Promise<FeedClient> {
     // Steps 1-2: registered before the query starts, so no ball can fall between
