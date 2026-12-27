@@ -171,23 +171,6 @@ npm run lint && npm run typecheck && npm test && npm run test:e2e
 CI (`.github/workflows/ci.yml`) runs lint, typecheck, all tests, the build and a schema drift check on
 every pull request.
 
-## Deployment (Render, free plan)
-
-1. **New → Postgres:** Singapore region, PostgreSQL 17, Free. Copy its **Internal Database URL**.
-2. **New → Web Service** from this repository, branch `main`, same region, Free:
-   - Build command: `npm ci --include=dev && npm run build`
-   - Start command: `npm run migration:run -w @krikbuzz/api && npm run seed:admin -w @krikbuzz/api && node apps/api/dist/main.js`
-   - Health check path: `/api/health`
-   - Environment: `NODE_VERSION=26`, `NODE_ENV=production`, `DATABASE_URL` (the internal URL),
-     `JWT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `ADMIN_NAME`, and optionally `OPENAI_API_KEY`.
-3. Once it is live, run `npm run contract-check -- --url https://<your-app>.onrender.com` and
-   `npm run load-test -- --url https://<your-app>.onrender.com`.
-
-Migrations and the admin seed run on every start, and both are safe to repeat. On the free plan the
-service sleeps after 15 minutes without visitors and takes about a minute to wake, and the database is
-deleted 30 days after it is created. [`render.yaml`](render.yaml) describes a paid, always-on setup as
-a Render Blueprint.
-
 ## Project structure
 
 ```
