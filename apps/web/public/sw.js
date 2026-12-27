@@ -1,7 +1,7 @@
 // Krikbuzz Live service worker: keeps the app shell available offline.
 // Match data is never cached here: the page keeps its own last scorecard in localStorage
 // (src/offline/saved-match.ts), so a cached response can never pass for live data.
-const CACHE = 'krikbuzz-shell-v1'
+const CACHE = 'krikbuzz-shell-v2'
 const SHELL = ['/', '/manifest.webmanifest', '/icon.svg', '/icon-192.png', '/icon-512.png']
 
 self.addEventListener('install', (event) => {

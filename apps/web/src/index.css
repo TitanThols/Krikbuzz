@@ -302,6 +302,10 @@ input:focus-visible {
   background: var(--lime);
   color: var(--lime-ink);
 }
+.brand-mark svg {
+  width: 70%;
+  height: 70%;
+}
 .brand-accent {
   color: var(--lime);
 }

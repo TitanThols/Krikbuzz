@@ -132,6 +132,8 @@ Never cut tests for realtime, predictions or auth.
 
 - `feat(ui): redesign the match centre` (broadcast layout from the owner's reference: match hero with
   crests and chase tracker, ARIA tabs, new Scorecard tab, Top fans, bundled OFL fonts; D-047)
+- `feat(ui): use a cricket ball logo` (tab icon, app icons and header logo; offline cache renamed so
+  returning visitors get the new icons)
 
 ## Next planned steps
 

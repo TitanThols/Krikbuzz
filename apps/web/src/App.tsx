@@ -5,7 +5,7 @@ import { ASK_INPUT_ID, AskPanel } from './components/AskPanel.tsx'
 import { ChatPanel } from './components/ChatPanel.tsx'
 import { ConnectionBadge } from './components/ConnectionBadge.tsx'
 import { Feed } from './components/Feed.tsx'
-import { BoltIcon, ChatIcon, ListIcon, SparkIcon, TableIcon, TrophyIcon } from './components/icons.tsx'
+import { BallLogo, ChatIcon, ListIcon, SparkIcon, TableIcon, TrophyIcon } from './components/icons.tsx'
 import { Leaderboard, TopFans } from './components/Leaderboard.tsx'
 import { MatchHero } from './components/MatchHero.tsx'
 import { PredictionPanel } from './components/PredictionPanel.tsx'
@@ -82,7 +82,7 @@ function App() {
         <div className="container topbar-inner">
           <h1 className="brand">
             <span className="brand-mark" aria-hidden="true">
-              <BoltIcon size={18} />
+              <BallLogo size={24} />
             </span>
             <span>
               Krikbuzz <span className="brand-accent">Live</span>

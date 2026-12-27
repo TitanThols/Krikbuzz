@@ -22,6 +22,32 @@ function Icon({ children, size = 16 }: { children: ReactNode; size?: number }) {
 
 type P = { size?: number }
 
+/**
+ * The Krikbuzz logo: a cricket ball, the same drawing as public/icon.svg (keep them in step).
+ * The ball takes the text colour; the seam takes the tile behind it (--lime).
+ */
+export const BallLogo = ({ size = 22 }: P) => (
+  <svg viewBox="130 130 252 252" width={size} height={size} aria-hidden="true" focusable="false">
+    <clipPath id="brand-ball">
+      <circle cx="256" cy="256" r="124" />
+    </clipPath>
+    <circle cx="256" cy="256" r="124" fill="currentColor" />
+    <g
+      clipPath="url(#brand-ball)"
+      fill="none"
+      stroke="var(--lime)"
+      strokeLinecap="round"
+      transform="rotate(-38 256 256)"
+    >
+      <path d="M179 36A384 384 0 0 1 179 476M215 11A428 428 0 0 1 215 501" strokeWidth="16" />
+      <path
+        d="M157 51L168 43M172 73L183 66M184 96L196 90M195 120L207 115M204 144L216 140M211 169L224 166M217 195L230 193M220 221L233 220M222 247L235 247M222 273L235 274M219 300L232 301M215 326L228 328M209 351L222 355M201 376L214 380M192 400L203 406M180 424L192 430M167 447L178 454M225 3L236 -4M243 30L254 24M258 59L270 53M272 88L284 83M283 118L295 114M292 149L305 146M299 181L311 179M303 213L316 212M305 245L318 245M304 278L317 278M302 310L315 311M297 342L309 344M289 373L302 377M279 404L292 408M267 434L279 439M253 463L265 469M237 491L248 498"
+        strokeWidth="10"
+      />
+    </g>
+  </svg>
+)
+
 export const BoltIcon = ({ size }: P) => (
   <Icon size={size}>
     <path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z" />
