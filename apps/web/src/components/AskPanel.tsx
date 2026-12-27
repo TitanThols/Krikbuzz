@@ -1,8 +1,9 @@
-import { type FormEvent, useEffect, useId, useRef, useState } from 'react'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { QUESTION_MAX_LENGTH } from '../api/types.ts'
 import { type RecognitionLike, speechErrorMessage, speechRecognition } from '../ask/speech.ts'
 import type { AskExchange, AskState } from '../ask/useAsk.ts'
 import type { Session } from '../auth/session.ts'
+import { ArrowIcon, MicIcon, SendIcon, SparkIcon } from './icons.tsx'
 
 interface Props {
   session: Session | null
@@ -11,12 +12,14 @@ interface Props {
   onAsk: (question: string) => Promise<boolean>
 }
 
-const SUGGESTIONS = ['Score?', 'Top scorer?', 'Best bowler?', 'Last wicket?', 'What do they need?']
+const SUGGESTIONS = ['Who is the top scorer?', 'Who is the best bowler?', 'What do they need?', 'Who got out last?']
+
+/** Fixed id: the header's "Ask the match" button focuses this input. */
+export const ASK_INPUT_ID = 'ask-question'
 
 /** Questions answered from the match database; the AI only works out what is being asked. */
 export function AskPanel({ session, exchanges, state, onAsk }: Props) {
   const [draft, setDraft] = useState('')
-  const inputId = useId()
   const asking = state.status === 'asking'
   // Voice input, only where the browser has speech recognition. The words fill the box; the fan
   // still presses Ask, so a misheard question is never sent by itself.
@@ -54,12 +57,30 @@ export function AskPanel({ session, exchanges, state, onAsk }: Props) {
   }
 
   return (
-    <section className="panel ask" aria-labelledby="ask-title">
-      <h2 id="ask-title">Ask the match</h2>
+    <section className="card ask" id="ask" aria-labelledby="ask-title" tabIndex={-1}>
+      <header className="card-head">
+        <span className="icon-tile" aria-hidden="true">
+          <SparkIcon />
+        </span>
+        <div>
+          <h2 id="ask-title" className="card-title">
+            Ask the match
+          </h2>
+          <p className="card-sub">Answers from the live scorecard, never guesswork.</p>
+        </div>
+      </header>
       {!session ? (
-        <p className="panel-state">Log in (in the predictions panel) to ask about the match.</p>
+        <p className="panel-state">Log in from the Predict the next over card to ask about the match.</p>
       ) : (
         <>
+          <div className="suggestions" role="group" aria-label="Suggested questions">
+            {SUGGESTIONS.map((s) => (
+              <button key={s} type="button" className="suggestion" disabled={asking} onClick={() => void submit(s)}>
+                <span>{s}</span>
+                <ArrowIcon size={14} />
+              </button>
+            ))}
+          </div>
           <form
             className="ask-form"
             onSubmit={(e: FormEvent) => {
@@ -67,15 +88,15 @@ export function AskPanel({ session, exchanges, state, onAsk }: Props) {
               void submit(draft)
             }}
           >
-            <label htmlFor={inputId} className="sr-only">
+            <label htmlFor={ASK_INPUT_ID} className="sr-only">
               Your question
             </label>
             <input
-              id={inputId}
+              id={ASK_INPUT_ID}
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               maxLength={QUESTION_MAX_LENGTH}
-              placeholder="e.g. How many runs came in over 5?"
+              placeholder="Ask a question…"
               autoComplete="off"
               disabled={asking}
             />
@@ -89,27 +110,15 @@ export function AskPanel({ session, exchanges, state, onAsk }: Props) {
                 onClick={toggleVoice}
                 disabled={asking}
               >
-                <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
-                  <path
-                    fill="currentColor"
-                    d="M12 15a3 3 0 0 0 3-3V6a3 3 0 1 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"
-                  />
-                </svg>
+                <MicIcon size={18} />
               </button>
             )}
-            <button type="submit" disabled={!draft.trim() || asking}>
-              {asking ? 'Asking…' : 'Ask'}
+            <button type="submit" className="send" disabled={!draft.trim() || asking} aria-label={asking ? 'Asking' : 'Ask'}>
+              <SendIcon />
             </button>
           </form>
           {listening && <p className="panel-state" role="status">Listening… ask your question.</p>}
           {voiceError && <p className="panel-state error">{voiceError}</p>}
-          <div className="suggestions" role="group" aria-label="Suggested questions">
-            {SUGGESTIONS.map((s) => (
-              <button key={s} type="button" className="suggestion" disabled={asking} onClick={() => void submit(s)}>
-                {s}
-              </button>
-            ))}
-          </div>
           {state.status === 'error' && (
             <p className="panel-state error" role="alert">
               {state.message}

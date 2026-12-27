@@ -1,4 +1,5 @@
 import type { LeaderboardState } from '../predictions/useLeaderboard.ts'
+import { ArrowIcon, TrophyIcon } from './icons.tsx'
 
 interface Props {
   state: LeaderboardState
@@ -8,8 +9,18 @@ interface Props {
 
 export function Leaderboard({ state, currentUserId, onRetry }: Props) {
   return (
-    <section className="panel leaderboard" aria-labelledby="board-title">
-      <h2 id="board-title">Leaderboard</h2>
+    <section className="card leaderboard" aria-labelledby="board-title">
+      <header className="card-head">
+        <span className="icon-tile" aria-hidden="true">
+          <TrophyIcon />
+        </span>
+        <div>
+          <h2 id="board-title" className="card-title">
+            Leaderboard
+          </h2>
+          <p className="card-sub">Top fans by prediction points, updated after every over.</p>
+        </div>
+      </header>
       {state.status === 'loading' && (
         <p className="panel-state" aria-busy="true">
           Loading the leaderboard…
@@ -58,6 +69,46 @@ export function Leaderboard({ state, currentUserId, onRetry }: Props) {
           </tbody>
         </table>
       )}
+    </section>
+  )
+}
+
+/** Sidebar card: the top three, and a way into the full table. */
+export function TopFans({ state, currentUserId, onOpen }: { state: LeaderboardState; currentUserId: string | null; onOpen: () => void }) {
+  const top = state.status === 'ready' ? state.entries.slice(0, 3) : []
+  return (
+    <section className="card top-fans" aria-labelledby="top-fans-title">
+      <header className="card-head">
+        <span className="icon-tile" aria-hidden="true">
+          <TrophyIcon />
+        </span>
+        <div>
+          <h2 id="top-fans-title" className="card-title">
+            Top fans
+          </h2>
+          <p className="card-sub">This match, by prediction points.</p>
+        </div>
+      </header>
+      {state.status === 'loading' && <p className="panel-state">Loading…</p>}
+      {state.status === 'error' && <p className="panel-state error">{state.message}</p>}
+      {state.status === 'ready' && top.length === 0 && <p className="panel-state">No points yet. Be the first.</p>}
+      {top.length > 0 && (
+        <ol className="top-list">
+          {top.map((e) => (
+            <li key={e.userId} className={e.userId === currentUserId ? 'me' : undefined}>
+              <span className="top-rank">{e.rank}</span>
+              <span className="top-name">
+                {e.name}
+                {e.userId === currentUserId && <span className="sr-only"> (you)</span>}
+              </span>
+              <span className="top-points">{e.points} pts</span>
+            </li>
+          ))}
+        </ol>
+      )}
+      <button type="button" className="row-button" onClick={onOpen}>
+        View full leaderboard <ArrowIcon />
+      </button>
     </section>
   )
 }

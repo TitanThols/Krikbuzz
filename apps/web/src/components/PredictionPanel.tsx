@@ -3,6 +3,7 @@ import type { Session } from '../auth/session.ts'
 import type { TargetOver } from '../predictions/target-over.ts'
 import type { SubmitState } from '../predictions/usePredictions.ts'
 import { AuthForm } from './AuthForm.tsx'
+import { BoltIcon, ClockIcon } from './icons.tsx'
 
 interface Props {
   session: Session | null
@@ -33,8 +34,19 @@ export function PredictionPanel({ session, onSession, target, run, mine, submit,
   const sending = submit.status === 'sending'
 
   return (
-    <section className="panel predictions" aria-labelledby="predict-title">
-      <h2 id="predict-title">Predict the next over</h2>
+    <section className="card predictions" aria-labelledby="predict-title">
+      <header className="card-head">
+        <span className="icon-tile" aria-hidden="true">
+          <BoltIcon />
+        </span>
+        <div>
+          <h2 id="predict-title" className="card-title">
+            Predict the next over
+          </h2>
+          <p className="card-sub">How many runs will it go for?</p>
+        </div>
+        <span className="pill pill-accent">+10 pts</span>
+      </header>
       {!session ? (
         <AuthForm onSession={onSession} />
       ) : !target ? (
@@ -57,7 +69,9 @@ export function PredictionPanel({ session, onSession, target, run, mine, submit,
               </button>
             ))}
           </div>
-          <p className="hint">10 points for the right range, 3 for the one next to it. Extras count.</p>
+          <p className="hint">
+            <ClockIcon size={14} /> 10 points for the right range, 3 for the one next to it. Extras count.
+          </p>
         </fieldset>
       )}
       {session && submit.status === 'error' && (

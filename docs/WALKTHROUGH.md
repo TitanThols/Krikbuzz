@@ -287,9 +287,14 @@ Updated as each part lands.
   - `onclose`: on 1008, stops (bad parameters); otherwise `scheduleReconnect()` after
     `reconnectDelay(attempt)` (0.5 s doubling to 15 s, equal jitter).
   - `onopen` resets the attempt count. Browser `online` → reconnect at once; `offline` → status "Offline".
-- Components: `Scoreboard` (score, CRR, target/need, this over's chips, batters and bowler from the
-  ball message's `crease`), `Feed` (newest first: label, description, chip, score), `ConnectionBadge`
-  (Live / Reconnecting / Offline / Connecting, `role="status"`).
+- Components (redesign, D-047):
+  - `MatchHero`: both teams with crests (`TeamCrest`, colours from `match/team-style.ts`), big scores,
+    batters and bowler from the ball message's `crease`, and a tracker: chase (target, needed off balls,
+    required rate), innings (current rate, wickets in hand), innings break or result.
+  - `Tabs.tsx`: `TabList` / `TabPanel` (WAI-ARIA tabs, arrow keys, Home/End). Panels stay mounted.
+  - `Feed`: newest first, last six balls, All / Highlights filter, AI commentary line under each ball.
+  - `Scorecard`: batting and bowling tables from the snapshot's `innings`; reloaded each over while open.
+  - `ConnectionBadge` (Live / Reconnecting / Offline / Connecting, `role="status"`).
 - Accessibility already in place: `aria-live` paragraph in `App.tsx` that only speaks wickets and the
   end of an over/innings/match (`announcement()`), never replayed balls; visible focus ring; colour is
   never the only signal (text labels); `prefers-reduced-motion` disables animations.
@@ -367,7 +372,9 @@ Updated as each part lands.
 
 - `App.tsx`: a "Skip to the match" link to `<main id="main">`; a polite `aria-live` region that speaks
   wickets and over endings only (`announcement()` in `feed/feed-state.ts`); `ConnectionBadge` is `role="status"`.
-- `index.css`: a 3px `:focus-visible` ring on everything focusable; `prefers-reduced-motion` turns off
+- Tabs: one tab stop, arrow keys move between tabs (`components/Tabs.tsx`); the "Ask the match" header
+  button jumps to the question box.
+- `index.css`: a `:focus-visible` ring on everything focusable; `prefers-reduced-motion` turns off
   animations; touch targets are at least 36px.
 - Chat is a labelled, focusable scroll region, deliberately not a live region, so a busy chat can't
   drown out the wicket announcements. Every input has a label.
